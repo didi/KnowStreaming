@@ -99,6 +99,20 @@ request:                          # 请求相关的配置
   api-call:                       # api调用
     timeout-unit-ms: 8000         # 超时时间，默认8000毫秒
 
+# 集群接入的服务端出站安全策略。开启后只允许明确配置的主机/CIDR和端口。
+# 生产环境请按实际 Kafka、ZooKeeper 和 JMX 网段补充 allowlist，空列表表示拒绝所有新目标。
+security:
+  outbound:
+    cluster:
+      enabled: true
+      allowed-hosts: ""
+      allowed-cidrs: ""
+      allowed-ports: ""
+      timeout-ms: 5000
+      zookeeper-timeout-ms: 3000
+      jmx-timeout-ms: 5000
+      max-concurrent-validations: 8
+
 # 普罗米修斯指标导出相关配置
 management:
   endpoints:

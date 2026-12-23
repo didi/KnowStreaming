@@ -1,0 +1,24 @@
+package com.xiaojukeji.know.streaming.km.security;
+
+import com.xiaojukeji.know.streaming.km.rest.interceptor.ClusterPermissionInterceptor;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class ClusterPermissionInterceptorTest {
+    private final ClusterPermissionInterceptor interceptor = new ClusterPermissionInterceptor();
+
+    @Test
+    void mapsNetworkInitiatingEndpointsToExistingPermissionPoints() {
+        assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/utils/kafka-validator"));
+        assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/physical-clusters"));
+        assertEquals(1601, interceptor.requiredPermission("PUT", "/ks-km/api/v3/physical-clusters"));
+        assertEquals(1599, interceptor.requiredPermission("DELETE", "/ks-km/api/v3/physical-clusters"));
+    }
+
+    @Test
+    void leavesReadEndpointsUnchanged() {
+        assertNull(interceptor.requiredPermission("GET", "/ks-km/api/v3/physical-clusters/1/basic"));
+    }
+}

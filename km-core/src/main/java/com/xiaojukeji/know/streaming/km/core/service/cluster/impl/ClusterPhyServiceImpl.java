@@ -20,10 +20,13 @@ import com.xiaojukeji.know.streaming.km.common.exception.NotExistException;
 import com.xiaojukeji.know.streaming.km.common.exception.ParamErrorException;
 import com.xiaojukeji.know.streaming.km.common.utils.ConvertUtil;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.ClusterPhyService;
+import com.xiaojukeji.know.streaming.km.core.service.cluster.security.ClusterOutboundPolicy;
+import com.xiaojukeji.know.streaming.km.core.service.cluster.security.KafkaClientPropertiesSanitizer;
 import com.xiaojukeji.know.streaming.km.core.service.oprecord.OpLogWrapService;
 import com.xiaojukeji.know.streaming.km.persistence.cache.LoadedClusterPhyCache;
 import com.xiaojukeji.know.streaming.km.persistence.mysql.cluster.ClusterPhyDAO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -44,6 +47,12 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
 
     @Autowired
     private OpLogWrapService opLogWrapService;
+
+    @Autowired
+    private ClusterOutboundPolicy outboundPolicy;
+
+    @Value("${security.outbound.cluster.timeout-ms:5000}")
+    private int connectionTimeoutMs;
 
     @Override
     public String getVersionFromCacheFirst(Long clusterPhyId) {
@@ -85,16 +94,20 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
 
     @Override
     public Long addClusterPhy(ClusterPhyPO clusterPhyPO, String operator) throws ParamErrorException, DuplicateException, AdminOperateException {
-        log.info("method=addClusterPhy||clusterPhyPO={}||operator={}||msg=add cluster start", clusterPhyPO, operator);
+        log.info("method=addClusterPhy||clusterName={}||operator={}||msg=add cluster start",
+                clusterPhyPO == null ? null : clusterPhyPO.getName(), operator);
 
         // 检查字段
         Result<Void> rv = ClusterPhyPO.checkFieldAddToDBLegal(clusterPhyPO, operator);
         if (rv.failed()) {
-            log.warn("method=addClusterPhy||clusterPhyPO={}||operator={}||result={}||errMsg=add cluster failed", clusterPhyPO, operator, rv);
+            log.warn("method=addClusterPhy||clusterName={}||operator={}||result={}||errMsg=add cluster failed",
+                    clusterPhyPO == null ? null : clusterPhyPO.getName(), operator, rv);
 
             // 字段非法，则直接抛出异常
             throw new ParamErrorException(rv.getMessage());
         }
+
+        validateAndSanitizeConnection(clusterPhyPO);
 
         try {
             clusterPhyDAO.addAndSetId(clusterPhyPO);
@@ -104,7 +117,7 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
                     OperationEnum.ADD.getDesc(),
                     ModuleEnum.KAFKA_CLUSTER.getDesc(),
                     MsgConstant.getClusterBizStr(clusterPhyPO.getId(), clusterPhyPO.getName()),
-                    String.format("新增集群:%s",clusterPhyPO.toString()));
+                    getSafeClusterDetail(clusterPhyPO));
             opLogWrapService.saveOplogAndIgnoreException(oplogDTO);
 
             log.info("method=addClusterPhy||clusterPhyId={}||operator={}||msg=add cluster finished", clusterPhyPO.getId(), operator);
@@ -144,7 +157,7 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
                     OperationEnum.DELETE.getDesc(),
                     ModuleEnum.KAFKA_CLUSTER.getDesc(),
                     MsgConstant.getClusterBizStr(clusterPhy.getId(), clusterPhy.getName()),
-                    String.format("删除集群:%s",clusterPhy.toString()));
+                    String.format("删除集群:id=%s,name=%s", clusterPhy.getId(), clusterPhy.getName()));
             opLogWrapService.saveOplogAndIgnoreException(oplogDTO);
 
             // 发布删除集群事件
@@ -165,18 +178,20 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
             DuplicateException,
             NotExistException,
             AdminOperateException {
-        log.info("method=modifyClusterPhyById||clusterPhyPO={}||operator={}||msg=modify cluster start",
-                clusterPhyPO, operator);
+        log.info("method=modifyClusterPhyById||clusterId={}||operator={}||msg=modify cluster start",
+                clusterPhyPO == null ? null : clusterPhyPO.getId(), operator);
 
         // 检查字段
         Result<Void> rv = ClusterPhyPO.checkFieldModifyToDBLegal(clusterPhyPO, operator);
         if (rv.failed()) {
-            log.warn("method=modifyClusterPhyById||clusterPhyPO={}||result={}||operator={}||msg=modify cluster failed||errMsg=param illegal",
-                    clusterPhyPO, rv, operator);
+            log.warn("method=modifyClusterPhyById||clusterId={}||result={}||operator={}||msg=modify cluster failed||errMsg=param illegal",
+                    clusterPhyPO == null ? null : clusterPhyPO.getId(), rv, operator);
 
             // 字段非法，则直接抛出异常
             throw new ParamErrorException(rv.getMessage());
         }
+
+        validateAndSanitizeConnection(clusterPhyPO);
 
         try {
             int affectRow = clusterPhyDAO.updateById(clusterPhyPO);
@@ -190,27 +205,47 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
                     OperationEnum.EDIT.getDesc(),
                     ModuleEnum.KAFKA_CLUSTER.getDesc(),
                     MsgConstant.getClusterBizStr(clusterPhyPO.getId(), clusterPhyPO.getName()),
-                    String.format("修改集群, 详情参数信息:%s", clusterPhyPO.toString()))
+                    getSafeClusterDetail(clusterPhyPO))
             );
 
             log.info("method=modifyClusterPhyById||clusterPhyId={}||operator={}||msg=modify cluster finished",
                     clusterPhyPO.getId(), operator);
         } catch (DuplicateKeyException dke) {
-            log.warn("method=modifyClusterPhyById||clusterPhyPO={}||operator={}||msg=modify cluster failed||errMsg=duplicate clusterName",
-                    clusterPhyPO, operator);
+            log.warn("method=modifyClusterPhyById||clusterId={}||operator={}||msg=modify cluster failed||errMsg=duplicate clusterName",
+                    clusterPhyPO.getId(), operator);
 
             throw new DuplicateException(String.format("clusterName:%s duplicated", clusterPhyPO.getName()));
         } catch (NotExistException nee) {
-            log.error("method=modifyClusterPhyById||clusterPhyPO={}||operator={}||msg=modify cluster failed||errMsg=cluster not exist",
-                    clusterPhyPO, operator);
+            log.error("method=modifyClusterPhyById||clusterId={}||operator={}||msg=modify cluster failed||errMsg=cluster not exist",
+                    clusterPhyPO.getId(), operator);
 
             throw nee;
         } catch (Exception e) {
-            log.error("method=modifyClusterPhyById||clusterPhyPO={}||operator={}||msg=modify cluster failed||errMsg=exception!",
-                    clusterPhyPO, operator, e);
+            log.error("method=modifyClusterPhyById||clusterId={}||operator={}||msg=modify cluster failed||errMsg=exception!",
+                    clusterPhyPO.getId(), operator, e);
 
             throw new AdminOperateException("modify cluster failed", e, ResultStatus.MYSQL_OPERATE_FAILED);
         }
+    }
+
+    private void validateAndSanitizeConnection(ClusterPhyPO clusterPhyPO) throws ParamErrorException {
+        try {
+            outboundPolicy.validateAddressList(clusterPhyPO.getBootstrapServers(), "bootstrapServers");
+            if (!com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils.isBlank(clusterPhyPO.getZookeeper())) {
+                outboundPolicy.validateAddressList(clusterPhyPO.getZookeeper(), "zookeeper");
+            }
+            java.util.Properties clientProperties = ConvertUtil.str2ObjByJson(clusterPhyPO.getClientProperties(), java.util.Properties.class);
+            clusterPhyPO.setClientProperties(ConvertUtil.obj2Json(
+                    KafkaClientPropertiesSanitizer.sanitize(clientProperties, clusterPhyPO.getBootstrapServers(), connectionTimeoutMs)));
+        } catch (Exception e) {
+            throw new ParamErrorException(e.getMessage());
+        }
+    }
+
+    private String getSafeClusterDetail(ClusterPhyPO clusterPhyPO) {
+        return String.format("集群:id=%s,name=%s,bootstrapServers=%s,zookeeper=%s,kafkaVersion=%s",
+                clusterPhyPO.getId(), clusterPhyPO.getName(), clusterPhyPO.getBootstrapServers(),
+                clusterPhyPO.getZookeeper(), clusterPhyPO.getKafkaVersion());
     }
 
     @Override

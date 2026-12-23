@@ -5,6 +5,7 @@ import com.google.common.base.Predicates;
 import com.xiaojukeji.know.streaming.km.common.constant.ApiPrefix;
 import com.xiaojukeji.know.streaming.km.common.utils.GitPropUtil;
 import com.xiaojukeji.know.streaming.km.rest.interceptor.PermissionInterceptor;
+import com.xiaojukeji.know.streaming.km.rest.interceptor.ClusterPermissionInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +22,9 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 public class WebConfig implements WebMvcConfigurer {
     @Autowired
     private PermissionInterceptor permissionInterceptor;
+
+    @Autowired
+    private ClusterPermissionInterceptor clusterPermissionInterceptor;
 
     private static final String FE_INDEX_PAGE_HTML = "layout/index";
 
@@ -47,6 +51,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         // 会进行拦截的接口
         registry.addInterceptor(permissionInterceptor).addPathPatterns(ApiPrefix.API_PREFIX + "**", Constants.API_PREFIX + "/**");
+        registry.addInterceptor(clusterPermissionInterceptor).addPathPatterns(ApiPrefix.API_PREFIX + "**");
     }
 
     @Override
