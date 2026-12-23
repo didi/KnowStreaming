@@ -69,8 +69,8 @@ public class JmxDAOImpl implements JmxDAO {
             return object == null? null: (Long) object;
         } catch (Exception e) {
             log.error(
-                    "method=getServerStartTime||clusterPhyId={}||jmxHost={}||jmxPort={}||jmxConfig={}||errMsg=exception!",
-                    clusterPhyId, jmxHost, jmxPort, jmxConfig, e
+                    "method=getServerStartTime||clusterPhyId={}||jmxHost={}||jmxPort={}||errMsg=exception!",
+                    clusterPhyId, jmxHost, jmxPort, e
             );
         }
 
