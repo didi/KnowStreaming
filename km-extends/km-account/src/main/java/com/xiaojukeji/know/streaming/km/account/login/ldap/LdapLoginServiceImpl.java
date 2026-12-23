@@ -17,6 +17,7 @@ import com.xiaojukeji.know.streaming.km.account.common.bizenum.LoginServiceNameE
 import com.xiaojukeji.know.streaming.km.account.common.ldap.LdapPrincipal;
 import com.xiaojukeji.know.streaming.km.account.login.ldap.remote.LdapAuthentication;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
+import com.xiaojukeji.know.streaming.km.common.security.CookieSecurityUtil;
 import com.xiaojukeji.know.streaming.km.common.utils.CommonUtils;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import org.slf4j.Logger;
@@ -25,7 +26,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
@@ -87,22 +87,22 @@ public class LdapLoginServiceImpl implements LoginExtend {
         }
 
         // 记录登录状态
-        initLoginContext(request, response, loginDTO.getUserName(), user.getId());
+        initLoginContext(request, response, loginDTO.getUserName(), user.getId(), true);
         return CopyBeanUtil.copy(user, UserBriefVO.class);
     }
 
     @Override
     public Result<Boolean> logout(HttpServletRequest request, HttpServletResponse response){
         // 清理session
-        request.getSession().invalidate();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
         response.setStatus(REDIRECT_CODE);
 
-        // 清理cookies
-        for (Cookie cookie: request.getCookies()) {
-            cookie.setMaxAge(0);
-            cookie.setPath("/");
-            response.addCookie(cookie);
-        }
+        CookieSecurityUtil.clearCookie(request, response, USER);
+        CookieSecurityUtil.clearCookie(request, response, USER_ID);
+        CookieSecurityUtil.clearCookie(request, response, CookieSecurityUtil.CSRF_COOKIE_NAME);
 
         return Result.buildSucc(Boolean.TRUE);
     }
@@ -116,7 +116,7 @@ public class LdapLoginServiceImpl implements LoginExtend {
 
         // 白名单接口
         for(String mapping : whiteMappingValues){
-            if (requestMappingValue.contains(mapping)){
+            if (matchesMapping(requestMappingValue, mapping)){
                 return Boolean.TRUE;
             }
         }
@@ -135,26 +135,41 @@ public class LdapLoginServiceImpl implements LoginExtend {
             throw new LogiSecurityException(ResultCode.USER_NOT_EXISTS);
         }
 
-        initLoginContext(request, response, userName, user.getId());
+        initLoginContext(request, response, userName, user.getId(), false);
 
         return Boolean.TRUE;
     }
 
-    private void initLoginContext(HttpServletRequest request, HttpServletResponse response, String userName, Integer userId) {
+    private void initLoginContext(HttpServletRequest request, HttpServletResponse response,
+                                  String userName, Integer userId, boolean rotateSessionId) {
         HttpSession session = request.getSession(true);
+        if (rotateSessionId) {
+            request.changeSessionId();
+            session = request.getSession(false);
+        }
         session.setMaxInactiveInterval( COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC );
         session.setAttribute(USER, userName);
         session.setAttribute(USER_ID, userId);
 
-        Cookie cookieUserName = new Cookie(USER, userName);
-        cookieUserName.setMaxAge(COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
-        cookieUserName.setPath("/");
+        CookieSecurityUtil.addIdentityCookie(request, response, USER, userName, COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
+        CookieSecurityUtil.addIdentityCookie(request, response, USER_ID, userId.toString(), COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
+        CookieSecurityUtil.ensureCsrfToken(request, response);
+    }
 
-        Cookie cookieUserId = new Cookie(USER_ID, userId.toString());
-        cookieUserId.setMaxAge(COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
-        cookieUserId.setPath("/");
+    static boolean matchesMapping(String requestMappingValue, String mapping) {
+        String requestPath = normalizeMapping(requestMappingValue);
+        String whitePath = normalizeMapping(mapping);
+        return requestPath.equals(whitePath) || requestPath.startsWith(whitePath + "/");
+    }
 
-        response.addCookie(cookieUserName);
-        response.addCookie(cookieUserId);
+    private static String normalizeMapping(String mapping) {
+        if (mapping == null || mapping.isEmpty()) {
+            return "";
+        }
+        String normalized = mapping.trim();
+        while (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 }

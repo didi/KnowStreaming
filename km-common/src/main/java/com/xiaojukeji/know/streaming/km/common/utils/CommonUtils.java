@@ -10,9 +10,9 @@ import java.math.BigInteger;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,6 +28,7 @@ public class CommonUtils {
     private static final ILog LOGGER = LogFactory.getLog(CommonUtils.class);
 
     private static final String REGEX = ",";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private CommonUtils() {}
 
@@ -225,8 +226,7 @@ public class CommonUtils {
      * 随机生成单个随机字符
      */
     public static char randomWritableChar() {
-        Random random = new Random();
-        return (char) (33 + random.nextInt(94));
+        return (char) (33 + SECURE_RANDOM.nextInt(94));
     }
 
     public static List<Integer> string2IntList(String str) {

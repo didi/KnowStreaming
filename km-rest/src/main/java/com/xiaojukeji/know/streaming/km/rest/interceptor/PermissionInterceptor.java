@@ -7,16 +7,17 @@ import com.didiglobal.logi.security.service.LoginService;
 import com.xiaojukeji.know.streaming.km.account.login.trick.TrickJumpLoginService;
 import com.xiaojukeji.know.streaming.km.common.constant.ApiPrefix;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
+import com.xiaojukeji.know.streaming.km.common.security.CookieSecurityUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +31,8 @@ public class PermissionInterceptor implements HandlerInterceptor {
     private static final ILog       LOGGER            = LogFactory.getLog(PermissionInterceptor.class);
 
     private static final String     LOGIN_URL         = Constants.ACCOUNT_LOGIN;
+    private static final String     LOGIN_MAPPING     = Constants.API_PREFIX_V1 + LOGIN_URL;
+    private static final String     LOGIN_ENDPOINT    = LOGIN_MAPPING + "/login";
     private static final String     OPEN_URL_PREFIX   = ApiPrefix.API_V3_OPEN_PREFIX;
 
     @Autowired
@@ -44,20 +47,6 @@ public class PermissionInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        if (hasNoInterceptor(request)) {
-            return true;
-        }
-
-        // 检查是否免登录调用
-        if (trickJumpLoginService.isOpenTrickJumpLogin(request)) {
-            String userName = trickJumpLoginService.checkTrickJumpLogin(request);
-            if (userName != null) {
-                // 允许免登录调用接口
-                initLoginContext(request, response, userName, Constant.INVALID_CODE);
-                return true;
-            }
-        }
-
         String classRequestMappingValue = null;
         try {
             classRequestMappingValue = getClassRequestMappingValue(handler);
@@ -67,11 +56,32 @@ public class PermissionInterceptor implements HandlerInterceptor {
                 request.getRequestURI(), e);
         }
 
+        // 检查是否免登录调用
+        if (trickJumpLoginService.isOpenTrickJumpLogin(request)) {
+            String userName = trickJumpLoginService.checkTrickJumpLogin(request);
+            if (userName != null) {
+                // 允许免登录调用接口
+                initLoginContext(request, response, userName, Constant.INVALID_CODE);
+                if (shouldCheckCsrf(request) && !CookieSecurityUtil.isValidCsrfToken(request)) {
+                    return rejectCsrf(request, response);
+                }
+                return true;
+            }
+        }
+
         List<String> whiteMappingValues = new ArrayList<>();
-        whiteMappingValues.add(LOGIN_URL);
+        whiteMappingValues.add(LOGIN_MAPPING);
         whiteMappingValues.add(OPEN_URL_PREFIX);
 
-        return loginService.interceptorCheck(request, response, classRequestMappingValue, whiteMappingValues);
+        boolean passed = loginService.interceptorCheck(request, response, classRequestMappingValue, whiteMappingValues);
+        if (!passed) {
+            return false;
+        }
+        if (shouldCheckCsrf(request) && !CookieSecurityUtil.isValidCsrfToken(request)) {
+            return rejectCsrf(request, response);
+        }
+        CookieSecurityUtil.ensureCsrfToken(request, response);
+        return true;
     }
 
     /**************************************************** private method ****************************************************/
@@ -100,32 +110,49 @@ public class PermissionInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 是否需要拦截
-     * just for test
-     */
-    private boolean hasNoInterceptor(HttpServletRequest request) {
-        return Boolean.FALSE;
-    }
-
-    /**
      * @see com.didiglobal.logi.security.service.impl.LoginServiceImpl@initLoginContext
      * 由于initLoginContext是私有方法，因此当前拷贝了一份代码出来
      */
     private void initLoginContext(HttpServletRequest request, HttpServletResponse response, String userName, Integer userId) {
         HttpSession session = request.getSession(true);
+        request.changeSessionId();
+        session = request.getSession(false);
         session.setMaxInactiveInterval( COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC );
         session.setAttribute(USER, userName);
         session.setAttribute(USER_ID, userId);
 
-        Cookie cookieUserName = new Cookie(USER, userName);
-        cookieUserName.setMaxAge(COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
-        cookieUserName.setPath("/");
+        CookieSecurityUtil.addIdentityCookie(request, response, USER, userName, COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
+        CookieSecurityUtil.addIdentityCookie(request, response, USER_ID, userId.toString(), COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
+        CookieSecurityUtil.ensureCsrfToken(request, response);
+    }
 
-        Cookie cookieUserId = new Cookie(USER_ID, userId.toString());
-        cookieUserId.setMaxAge(COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
-        cookieUserId.setPath("/");
+    private boolean shouldCheckCsrf(HttpServletRequest request) {
+        String method = request.getMethod();
+        if (!("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)
+                || "PATCH".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))) {
+            return false;
+        }
+        String requestUri = normalizeMapping(request.getRequestURI());
+        if (requestUri.equals(normalizeMapping(LOGIN_ENDPOINT))) {
+            return false;
+        }
+        return true;
+    }
 
-        response.addCookie(cookieUserName);
-        response.addCookie(cookieUserId);
+    private boolean rejectCsrf(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        LOGGER.warn("method=preHandle||uri={}||msg=csrf token validation failed", request.getRequestURI());
+        response.sendError(HttpServletResponse.SC_FORBIDDEN, "csrf token invalid");
+        return false;
+    }
+
+    private String normalizeMapping(String mapping) {
+        if (mapping == null || mapping.isEmpty()) {
+            return "";
+        }
+        String normalized = mapping.trim();
+        while (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 }
