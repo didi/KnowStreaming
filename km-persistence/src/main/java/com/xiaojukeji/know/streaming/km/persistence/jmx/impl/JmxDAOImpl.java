@@ -6,6 +6,7 @@ import com.xiaojukeji.know.streaming.km.common.bean.entity.config.JmxConfig;
 import com.xiaojukeji.know.streaming.km.common.jmx.JmxConnectorWrap;
 import com.xiaojukeji.know.streaming.km.persistence.jmx.JmxDAO;
 import org.springframework.stereotype.Repository;
+import org.springframework.beans.factory.annotation.Value;
 
 import javax.management.*;
 
@@ -17,6 +18,9 @@ import javax.management.*;
 public class JmxDAOImpl implements JmxDAO {
     private static final ILog log = LogFactory.getLog(JmxDAOImpl.class);
 
+    @Value("${security.outbound.cluster.jmx-timeout-ms:5000}")
+    private int jmxTimeoutMs;
+
     @Override
     public Object getJmxValue(String jmxHost, Integer jmxPort, JmxConfig jmxConfig, ObjectName objectName, String attribute) {
         return this.getJmxValue(null, jmxHost, jmxPort, jmxConfig, objectName, attribute);
@@ -26,11 +30,11 @@ public class JmxDAOImpl implements JmxDAO {
     public Object getJmxValue(Long clusterPhyId, String jmxHost, Integer jmxPort, JmxConfig jmxConfig, ObjectName objectName, String attribute) {
         JmxConnectorWrap jmxConnectorWrap = null;
         try {
-            jmxConnectorWrap = new JmxConnectorWrap("clusterPhyId: " + clusterPhyId, null, jmxHost, jmxPort, jmxConfig);
+            jmxConnectorWrap = new JmxConnectorWrap("clusterPhyId: " + clusterPhyId, null, jmxHost, jmxPort, jmxConfig, jmxTimeoutMs);
             if (!jmxConnectorWrap.checkJmxConnectionAndInitIfNeed()) {
                 log.error(
-                        "method=getJmxValue||clusterPhyId={}||jmxHost={}||jmxPort={}||jmxConfig={}||errMgs=create jmx client failed",
-                        clusterPhyId, jmxHost, jmxPort, jmxConfig
+                        "method=getJmxValue||clusterPhyId={}||jmxHost={}||jmxPort={}||errMgs=create jmx client failed",
+                        clusterPhyId, jmxHost, jmxPort
                 );
                 return null;
             }
@@ -38,8 +42,8 @@ public class JmxDAOImpl implements JmxDAO {
             return jmxConnectorWrap.getAttribute(objectName, attribute);
         } catch (Exception e) {
             log.error(
-                    "method=getJmxValue||clusterPhyId={}||jmxHost={}||jmxPort={}||jmxConfig={}||objectName={}||attribute={}||msg=get attribute failed||errMsg=exception!",
-                    clusterPhyId, jmxHost, jmxPort, jmxConfig, objectName, attribute, e
+                    "method=getJmxValue||clusterPhyId={}||jmxHost={}||jmxPort={}||objectName={}||attribute={}||msg=get attribute failed||errMsg=exception!",
+                    clusterPhyId, jmxHost, jmxPort, objectName, attribute, e
             );
         } finally {
             if (jmxConnectorWrap != null) {

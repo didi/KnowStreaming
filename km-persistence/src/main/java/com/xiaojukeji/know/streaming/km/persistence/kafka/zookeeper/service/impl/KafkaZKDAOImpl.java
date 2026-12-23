@@ -27,6 +27,7 @@ import org.apache.zookeeper.ZooKeeper;
 import org.apache.zookeeper.data.Stat;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+import org.springframework.beans.factory.annotation.Value;
 import scala.Option;
 
 import java.util.*;
@@ -40,6 +41,9 @@ import java.util.*;
 public class KafkaZKDAOImpl implements KafkaZKDAO {
     private static final ILog logger = LogFactory.getLog(KafkaZKDAOImpl.class);
 
+    @Value("${security.outbound.cluster.zookeeper-timeout-ms:3000}")
+    private int zookeeperTimeoutMs;
+
     @Autowired
     private KafkaAdminZKClient kafkaAdminZKClient;
 
@@ -47,7 +51,7 @@ public class KafkaZKDAOImpl implements KafkaZKDAO {
     public Broker getBrokerMetadata(String zkAddress) throws KeeperException.NoNodeException, AdminOperateException {
         ZooKeeper zooKeeper = null;
         try {
-            zooKeeper = new ZooKeeper(zkAddress, 3000, watchedEvent -> logger.info(" receive event : " + watchedEvent.getType().name()));
+            zooKeeper = new ZooKeeper(zkAddress, zookeeperTimeoutMs, watchedEvent -> logger.info(" receive event : " + watchedEvent.getType().name()));
             List<String> brokerIdList = this.getChildren(zooKeeper, BrokerIdsZNode.path());
             if (brokerIdList == null || brokerIdList.isEmpty()) {
                 return null;

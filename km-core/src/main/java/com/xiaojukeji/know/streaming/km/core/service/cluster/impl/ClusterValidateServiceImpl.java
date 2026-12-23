@@ -12,6 +12,8 @@ import com.xiaojukeji.know.streaming.km.common.constant.KafkaConstant;
 import com.xiaojukeji.know.streaming.km.common.enums.valid.ValidateKafkaAddressErrorEnum;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.ClusterValidateService;
+import com.xiaojukeji.know.streaming.km.core.service.cluster.security.ClusterOutboundPolicy;
+import com.xiaojukeji.know.streaming.km.core.service.cluster.security.KafkaClientPropertiesSanitizer;
 import com.xiaojukeji.know.streaming.km.persistence.jmx.JmxDAO;
 import com.xiaojukeji.know.streaming.km.persistence.kafka.zookeeper.service.KafkaZKDAO;
 import com.xiaojukeji.know.streaming.km.persistence.kafka.zookeeper.service.impl.KafkaZKDAOImpl;
@@ -24,11 +26,16 @@ import org.apache.kafka.common.config.ConfigResource;
 import org.apache.kafka.common.internals.Topic;
 import org.apache.zookeeper.KeeperException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
 
 import javax.management.ObjectName;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author zengqiao
@@ -44,15 +51,56 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
     @Autowired
     private KafkaZKDAO kafkaZKDAO;
 
+    @Autowired
+    private ClusterOutboundPolicy outboundPolicy;
+
+    @Value("${security.outbound.cluster.timeout-ms:5000}")
+    private int connectionTimeoutMs;
+
+    @Value("${security.outbound.cluster.max-concurrent-validations:8}")
+    private int maxConcurrentValidations;
+
+    private Semaphore validationSemaphore = new Semaphore(8);
+
+    @PostConstruct
+    public void initValidationSemaphore() {
+        validationSemaphore = new Semaphore(Math.max(1, maxConcurrentValidations));
+    }
+
     @Override
     public Result<KafkaValidate> checkKafkaLegal(String bootstrapServers, Properties clientProps, String zookeeper) {
+        if (!validationSemaphore.tryAcquire()) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "当前校验请求过多，请稍后重试");
+        }
+        try {
+            return checkKafkaLegalInternal(bootstrapServers, clientProps, zookeeper);
+        } catch (IllegalArgumentException e) {
+            logger.warn("method=checkKafkaLegal||msg=target or client properties rejected||reason={}", e.getMessage());
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, e.getMessage());
+        } finally {
+            validationSemaphore.release();
+        }
+    }
+
+    private Result<KafkaValidate> checkKafkaLegalInternal(String bootstrapServers, Properties clientProps, String zookeeper) {
         if (ValidateUtils.isBlank(bootstrapServers) && ValidateUtils.isBlank(zookeeper)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "bootstrapServers与zookeeper不能同时为空");
         }
 
+        if (!ValidateUtils.isBlank(bootstrapServers)) {
+            outboundPolicy.validateAddressList(bootstrapServers, "bootstrapServers");
+        }
+        if (!ValidateUtils.isBlank(zookeeper)) {
+            outboundPolicy.validateAddressList(zookeeper, "zookeeper");
+        }
+
+        Properties safeClientProps = ValidateUtils.isBlank(bootstrapServers)
+                ? new Properties()
+                : KafkaClientPropertiesSanitizer.sanitize(clientProps, bootstrapServers, connectionTimeoutMs);
+
         if (!ValidateUtils.isBlank(bootstrapServers) && !ValidateUtils.isBlank(zookeeper)) {
             // 检查ZK 和 BS
-            return this.checkZKAndBSLegal(bootstrapServers, clientProps, zookeeper);
+            return this.checkZKAndBSLegal(bootstrapServers, safeClientProps, zookeeper);
         }
 
         if (!ValidateUtils.isBlank(zookeeper)) {
@@ -61,7 +109,7 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         }
 
         // 检查BS
-        if (!checkBSLegal(bootstrapServers, clientProps)) {
+        if (!checkBSLegal(bootstrapServers, safeClientProps)) {
             // BS 非法，则直接返回
             KafkaValidate kafkaValidate = new KafkaValidate();
             kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR, ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
@@ -69,7 +117,7 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         }
 
         // BS合法，需要尝试获取其他信息
-        return Result.buildSuc(this.getDataAndIgnoreCheckBSLegal(bootstrapServers, clientProps));
+        return Result.buildSuc(this.getDataAndIgnoreCheckBSLegal(bootstrapServers, safeClientProps));
     }
 
     private Result<KafkaValidate> checkZKAndBSLegal(String bootstrapServers, Properties clientProps, String zookeeper) {
@@ -90,14 +138,14 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         KafkaConsumer<String, String> kafkaConsumer = null;
         try {
             kafkaConsumer = new KafkaConsumer<>(clientProps);
-            kafkaConsumer.partitionsFor(Topic.GROUP_METADATA_TOPIC_NAME, Duration.ofMillis(KafkaConstant.ADMIN_CLIENT_REQUEST_TIME_OUT_UNIT_MS));
+            kafkaConsumer.partitionsFor(Topic.GROUP_METADATA_TOPIC_NAME, Duration.ofMillis(connectionTimeoutMs));
         } catch (Exception e) {
-            logger.error("method=checkBootstrapServersLegal||bootstrapServers={}||clientProps={}||errMsg=exception", bootstrapServers, clientProps, e);
+            logger.error("method=checkBootstrapServersLegal||bootstrapServers={}||errMsg=exception", bootstrapServers, e);
 
             return false;
         } finally {
             if (kafkaConsumer != null) {
-                kafkaConsumer.close();
+                kafkaConsumer.close(Duration.ofMillis(connectionTimeoutMs));
             }
         }
 
@@ -112,8 +160,8 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
             adminClient = KafkaAdminClient.create(clientProps);
 
             // 获取集群broker节点
-            DescribeClusterResult describeClusterResult = adminClient.describeCluster(new DescribeClusterOptions().timeoutMs(KafkaConstant.ADMIN_CLIENT_REQUEST_TIME_OUT_UNIT_MS));
-            Collection<Node> nodeCollection = describeClusterResult.nodes().get();
+            DescribeClusterResult describeClusterResult = adminClient.describeCluster(new DescribeClusterOptions().timeoutMs(connectionTimeoutMs));
+            Collection<Node> nodeCollection = describeClusterResult.nodes().get(connectionTimeoutMs, TimeUnit.MILLISECONDS);
             if (nodeCollection.isEmpty()) {
                 kafkaBSValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR, ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
                 return kafkaBSValidate;
@@ -121,8 +169,8 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
 
             // 获取Broker中的ZK配置
             ConfigResource configResource = new ConfigResource(ConfigResource.Type.BROKER, String.valueOf(new ArrayList<>(nodeCollection).get(0).id()));
-            DescribeConfigsResult describeConfigsResult = adminClient.describeConfigs(Arrays.asList(configResource), new DescribeConfigsOptions().timeoutMs(KafkaConstant.ADMIN_CLIENT_REQUEST_TIME_OUT_UNIT_MS));
-            Map<ConfigResource, Config> configMap = describeConfigsResult.all().get();
+            DescribeConfigsResult describeConfigsResult = adminClient.describeConfigs(Arrays.asList(configResource), new DescribeConfigsOptions().timeoutMs(connectionTimeoutMs));
+            Map<ConfigResource, Config> configMap = describeConfigsResult.all().get(connectionTimeoutMs, TimeUnit.MILLISECONDS);
 
             ConfigEntry configEntry = configMap.get(configResource).get(KafkaConfig.ZkConnectProp());
             if (configEntry == null || configEntry.value() == null) {
@@ -132,13 +180,13 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
 
             return this.checkZKLegalAndTryGetInfo(configEntry.value().replace(" ", ""));
         } catch (Exception e) {
-            logger.error("method=checkBootstrapServersLegal||bootstrapServers={}||clientProps={}||msg=get cluster-info failed||errMsg=exception", bootstrapServers, clientProps, e);
+            logger.error("method=checkBootstrapServersLegal||bootstrapServers={}||msg=get cluster-info failed||errMsg=exception", bootstrapServers, e);
 
             kafkaBSValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR, ValidateKafkaAddressErrorEnum.BS_CONNECT_SUCCESS_BUT_API_NOT_SUPPORT));
             return kafkaBSValidate;
         } finally {
             if (adminClient != null) {
-                adminClient.close();
+                adminClient.close(Duration.ofMillis(connectionTimeoutMs));
             }
         }
     }
@@ -150,6 +198,7 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
 
         Broker broker = null;
         try {
+            outboundPolicy.validateAddressList(zookeeper, "zookeeper");
             broker = kafkaZKDAO.getBrokerMetadata(zookeeper);
             if (broker == null) {
                 kafkaZKValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.ZK_ERROR, ValidateKafkaAddressErrorEnum.ZK_CONNECT_SUCCESS_BUT_NODE_NOT_EXIST));
@@ -174,6 +223,14 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         kafkaZKValidate.setJmxPort(broker.getJmxPort());
         if (broker.getJmxPort() == null || Constant.INVALID_CODE == broker.getJmxPort()) {
             kafkaZKValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.JMX_ERROR, ValidateKafkaAddressErrorEnum.JMX_WITHOUT_OPEN));
+            return kafkaZKValidate;
+        }
+
+        try {
+            outboundPolicy.validateBroker(broker.getHost(), broker.getJmxPort(), "jmx");
+        } catch (IllegalArgumentException e) {
+            logger.warn("method=checkZKLegalAndTryGetInfo||msg=jmx target rejected||reason={}", e.getMessage());
+            kafkaZKValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.JMX_ERROR, ValidateKafkaAddressErrorEnum.CONNECT_JMX_ERROR));
             return kafkaZKValidate;
         }
 

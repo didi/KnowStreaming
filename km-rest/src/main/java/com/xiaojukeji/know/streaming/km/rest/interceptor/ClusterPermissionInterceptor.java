@@ -1,0 +1,63 @@
+package com.xiaojukeji.know.streaming.km.rest.interceptor;
+
+import com.didiglobal.logi.log.ILog;
+import com.didiglobal.logi.log.LogFactory;
+import com.didiglobal.logi.security.util.HttpRequestUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+/** Enforces the cluster permission points for network-initiating endpoints. */
+@Component
+public class ClusterPermissionInterceptor implements HandlerInterceptor {
+    public static final int ADD_CLUSTER_PERMISSION = 1597;
+    public static final int DELETE_CLUSTER_PERMISSION = 1599;
+    public static final int MODIFY_CLUSTER_PERMISSION = 1601;
+
+    private static final ILog LOGGER = LogFactory.getLog(ClusterPermissionInterceptor.class);
+
+    @Autowired
+    private ClusterPermissionService clusterPermissionService;
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        Integer permissionId = requiredPermission(request.getMethod(), request.getRequestURI());
+        if (permissionId == null) {
+            return true;
+        }
+
+        String operator = HttpRequestUtil.getOperator(request);
+        if (clusterPermissionService.hasPermission(operator, permissionId)) {
+            return true;
+        }
+
+        LOGGER.warn("method=preHandle||uri={}||operator={}||permissionId={}||msg=permission denied",
+                request.getRequestURI(), operator, permissionId);
+        response.sendError(HttpServletResponse.SC_FORBIDDEN, "permission denied");
+        return false;
+    }
+
+    public Integer requiredPermission(String method, String requestUri) {
+        if (method == null || requestUri == null) {
+            return null;
+        }
+        if ("POST".equalsIgnoreCase(method) && requestUri.endsWith("/utils/kafka-validator")) {
+            return ADD_CLUSTER_PERMISSION;
+        }
+        if (requestUri.endsWith("/physical-clusters")) {
+            if ("POST".equalsIgnoreCase(method)) {
+                return ADD_CLUSTER_PERMISSION;
+            }
+            if ("PUT".equalsIgnoreCase(method)) {
+                return MODIFY_CLUSTER_PERMISSION;
+            }
+            if ("DELETE".equalsIgnoreCase(method)) {
+                return DELETE_CLUSTER_PERMISSION;
+            }
+        }
+        return null;
+    }
+}

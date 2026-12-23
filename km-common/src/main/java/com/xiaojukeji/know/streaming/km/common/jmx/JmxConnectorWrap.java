@@ -14,7 +14,6 @@ import javax.management.remote.JMXConnectorFactory;
 import javax.management.remote.JMXServiceURL;
 import javax.management.remote.rmi.RMIConnectorServer;
 import javax.naming.Context;
-import javax.rmi.ssl.SslRMIClientSocketFactory;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.util.HashMap;
@@ -45,16 +44,25 @@ public class JmxConnectorWrap {
 
     private JmxAuthConfig jmxConfig;
 
+    private static final int DEFAULT_CONNECT_TIMEOUT_MS = 5000;
+    private final int connectTimeoutMs;
+
     public JmxConnectorWrap(String clientLogIdent, Long brokerStartupTime, String jmxHost, Integer jmxPort, JmxAuthConfig jmxConfig) {
+        this(clientLogIdent, brokerStartupTime, jmxHost, jmxPort, jmxConfig, DEFAULT_CONNECT_TIMEOUT_MS);
+    }
+
+    public JmxConnectorWrap(String clientLogIdent, Long brokerStartupTime, String jmxHost, Integer jmxPort,
+                            JmxAuthConfig jmxConfig, int connectTimeoutMs) {
         LOGGER.info(
-                "method=JmxConnectorWrap||clientLogIdent={}||brokerStartupTime={}||jmxHost={}||jmxPort={}||jmxConfig={}||msg=start construct JmxWrap.",
-                clientLogIdent, brokerStartupTime, jmxHost, jmxPort, jmxConfig
+                "method=JmxConnectorWrap||clientLogIdent={}||brokerStartupTime={}||jmxHost={}||jmxPort={}||msg=start construct JmxWrap.",
+                clientLogIdent, brokerStartupTime, jmxHost, jmxPort
         );
 
         this.clientLogIdent = clientLogIdent;
         this.brokerStartupTime = brokerStartupTime;
         this.jmxHost = jmxHost;
         this.jmxPort = (jmxPort == null? JmxEnum.UNKNOWN.getPort() : jmxPort);
+        this.connectTimeoutMs = connectTimeoutMs > 0 ? connectTimeoutMs : DEFAULT_CONNECT_TIMEOUT_MS;
 
         this.jmxConfig = jmxConfig;
         if (ValidateUtils.isNull(this.jmxConfig)) {
@@ -166,8 +174,8 @@ public class JmxConnectorWrap {
             return true;
         }
         LOGGER.info(
-                "method=createJmxConnector||clientLogIdent={}||brokerStartupTime={}||jmxHost={}||jmxPort={}||jmxConfig={}||msg=start create jmx connector.",
-                clientLogIdent, brokerStartupTime, jmxHost, jmxPort, jmxConfig
+                "method=createJmxConnector||clientLogIdent={}||brokerStartupTime={}||jmxHost={}||jmxPort={}||msg=start create jmx connector.",
+                clientLogIdent, brokerStartupTime, jmxHost, jmxPort
         );
 
         String jmxUrl = String.format("service:jmx:rmi:///jndi/rmi://%s:%d/jmxrmi", jmxHost, jmxPort);
@@ -177,12 +185,14 @@ public class JmxConnectorWrap {
                 // fixed by riyuetianmu
                 environment.put(JMXConnector.CREDENTIALS, new String[]{this.jmxConfig.getUsername(), this.jmxConfig.getToken()});
             }
-            if (jmxConfig.getOpenSSL() != null && this.jmxConfig.getOpenSSL()) {
+            boolean ssl = jmxConfig.getOpenSSL() != null && this.jmxConfig.getOpenSSL();
+            if (ssl) {
                 environment.put(Context.SECURITY_PROTOCOL, "ssl");
-                SslRMIClientSocketFactory clientSocketFactory = new SslRMIClientSocketFactory();
-                environment.put(RMIConnectorServer.RMI_CLIENT_SOCKET_FACTORY_ATTRIBUTE, clientSocketFactory);
-                environment.put("com.sun.jndi.rmi.factory.socket", clientSocketFactory);
             }
+            TimeoutRMIClientSocketFactory clientSocketFactory = new TimeoutRMIClientSocketFactory(
+                    connectTimeoutMs, ssl);
+            environment.put(RMIConnectorServer.RMI_CLIENT_SOCKET_FACTORY_ATTRIBUTE, clientSocketFactory);
+            environment.put("com.sun.jndi.rmi.factory.socket", clientSocketFactory);
 
             jmxConnector = JMXConnectorFactory.connect(new JMXServiceURL(jmxUrl), environment);
             LOGGER.info(
