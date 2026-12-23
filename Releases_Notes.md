@@ -1,3 +1,21 @@
+## v3.4.3
+
+**安全修复**
+
+- 修复 LDAP 登录会话固定风险。登录成功后轮换 Servlet Session ID。
+- 为 `X-SSO-USER` 和 `X-SSO-USER-ID` Cookie 增加 `HttpOnly`、`SameSite=Lax`，并增加 Session 绑定的 CSRF Token。所有状态变更请求要求携带 `X-CSRF-TOKEN` 请求头。
+- 前端请求拦截器改为使用 CSRF Token 和服务端 Session，不再依赖 JavaScript 读取身份 Cookie。
+- 收紧登录白名单匹配，避免相似路径被误放行，移除遗留的测试拦截开关。
+- 修复无 Cookie 登出时的空指针问题，登出不再创建新 Session。
+- 将通用随机字符串生成器改用 `SecureRandom`。
+- 延续 v3.4.2 的 Kafka 校验出站 allowlist、服务端权限、客户端配置限制、连接超时和敏感日志脱敏修复。
+
+**验证**
+
+- 第二轮安全修复的 12 个针对性测试全部通过。
+- GitHub Actions `KnowStreaming Build` 通过。
+
+---
 
 ## v3.4.2
 
