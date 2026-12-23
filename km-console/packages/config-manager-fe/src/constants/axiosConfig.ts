@@ -18,15 +18,11 @@ serviceInstance.interceptors.response.handlers = [];
 // 请求拦截
 serviceInstance.interceptors.request.use(
   (config: any) => {
-    const user = Utils.getCookie('X-SSO-USER');
-    const id = Utils.getCookie('X-SSO-USER-ID');
-    if (!user || !id) {
-      goLogin();
-    } else {
-      config.headers['X-SSO-USER'] = user; // 请求携带token
-      config.headers['X-SSO-USER-ID'] = id;
-      return config;
+    const csrfToken = Utils.getCookie('X-CSRF-TOKEN');
+    if (csrfToken) {
+      config.headers['X-CSRF-TOKEN'] = csrfToken;
     }
+    return config;
   },
   (err: any) => {
     return err;
