@@ -62,6 +62,9 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
             try (AdminClient adminClient = AdminClient.create(clientProperties)) {
                 adminClient.createTopics(Collections.singleton(new NewTopic(TOPIC_NAME, 1, (short) 1)))
                         .all().get(30, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                System.err.println("Kafka KRaft container logs:\n" + kafka.getLogs());
+                throw e;
             }
 
             KafkaKRaftReadOnlySnapshot snapshot = new KafkaKRaftReadOnlyProbe()
