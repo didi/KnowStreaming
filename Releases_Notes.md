@@ -1,3 +1,21 @@
+## v3.4.5
+
+**安全修复**
+
+- 为登录和管理写操作增加服务端授权校验，登录身份只从服务端 Session 读取，避免客户端请求头伪造身份。
+- 登录默认要求 HTTPS，移除前后端硬编码 AES 密钥和客户端加密流程，KafkaUser token 读取接口增加 `Security-User查看密码` 权限点（2052）。
+- 为 Zookeeper 数据读取增加路径和命令 allowlist，拒绝根路径、遍历路径和非只读操作。
+- Swagger/API 文档默认关闭，异常响应改为通用提示，Kafka SCRAM token 不再写入日志。
+- 更新 Lombok 版本并修复 Servlet API 不支持的 HTTPS 状态常量，保证 JDK 11 编译链路可用。
+
+**验证**
+
+- GitHub Actions `KnowStreaming Build` 使用 Temurin JDK 11 执行 23 个安全回归测试，0 失败、0 错误、0 跳过。
+- PR CI 已验证完整 Maven 打包成功，发布流程会按版本生成 `KnowStreaming-3.4.5.tar.gz`。
+- PR [#1274](https://github.com/didi/KnowStreaming/pull/1274) 已合并。
+
+---
+
 ## v3.4.4
 
 **安全修复**
