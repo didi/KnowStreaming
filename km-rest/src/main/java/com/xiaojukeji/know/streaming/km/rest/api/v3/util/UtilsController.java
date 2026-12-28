@@ -56,7 +56,8 @@ public class UtilsController {
         Result<KafkaValidate> rkv = this.clusterValidateService.checkKafkaLegal(
                 dto.getBootstrapServers(),
                 dto.getClientProperties() == null? new Properties(): dto.getClientProperties(),
-                dto.getZookeeper());
+                dto.getZookeeper(),
+                dto.getMetadataMode());
         if (rkv.failed()) {
             return Result.buildFromIgnoreData(rkv);
         }

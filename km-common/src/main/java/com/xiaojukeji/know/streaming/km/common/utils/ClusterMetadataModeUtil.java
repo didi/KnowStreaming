@@ -8,6 +8,9 @@ import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterRunStateEnum
  * metadata_mode column was introduced readable.
  */
 public final class ClusterMetadataModeUtil {
+    private static final long KRAFT_MIN_VERSION = VersionUtil.normailze("2.8.0");
+    private static final long ZOOKEEPER_MAX_VERSION = VersionUtil.normailze("4.0.0");
+
     private ClusterMetadataModeUtil() {
     }
 
@@ -41,5 +44,25 @@ public final class ClusterMetadataModeUtil {
 
     public static boolean requiresZooKeeper(String metadataMode, String zookeeper, Integer runState) {
         return resolve(metadataMode, zookeeper, runState) == ClusterMetadataModeEnum.ZOOKEEPER;
+    }
+
+    /**
+     * Returns a validation message when a metadata mode cannot be used with a
+     * known Kafka version. Unknown versions are left untouched for backward
+     * compatibility with deployments that use vendor-specific version strings.
+     */
+    public static String validateVersionCompatibility(String metadataMode, String kafkaVersion) {
+        ClusterMetadataModeEnum mode = ClusterMetadataModeEnum.fromCode(metadataMode);
+        long normalizedVersion = VersionUtil.normailze(kafkaVersion);
+        if (mode == null || normalizedVersion < 0) {
+            return null;
+        }
+        if (mode == ClusterMetadataModeEnum.KRAFT && normalizedVersion < KRAFT_MIN_VERSION) {
+            return "Kafka 2.8.0以下版本不支持KRaft模式";
+        }
+        if (mode == ClusterMetadataModeEnum.ZOOKEEPER && normalizedVersion >= ZOOKEEPER_MAX_VERSION) {
+            return "Kafka 4.0.0及以上版本仅支持KRaft模式";
+        }
+        return null;
     }
 }

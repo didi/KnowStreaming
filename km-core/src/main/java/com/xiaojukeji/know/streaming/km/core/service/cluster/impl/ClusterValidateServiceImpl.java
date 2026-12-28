@@ -9,6 +9,7 @@ import com.xiaojukeji.know.streaming.km.common.bean.entity.result.ResultStatus;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.util.KafkaValidate;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
 import com.xiaojukeji.know.streaming.km.common.constant.KafkaConstant;
+import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterMetadataModeEnum;
 import com.xiaojukeji.know.streaming.km.common.enums.valid.ValidateKafkaAddressErrorEnum;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.ClusterValidateService;
@@ -69,11 +70,17 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
 
     @Override
     public Result<KafkaValidate> checkKafkaLegal(String bootstrapServers, Properties clientProps, String zookeeper) {
+        return checkKafkaLegal(bootstrapServers, clientProps, zookeeper, null);
+    }
+
+    @Override
+    public Result<KafkaValidate> checkKafkaLegal(String bootstrapServers, Properties clientProps,
+                                                String zookeeper, String metadataMode) {
         if (!validationSemaphore.tryAcquire()) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "当前校验请求过多，请稍后重试");
         }
         try {
-            return checkKafkaLegalInternal(bootstrapServers, clientProps, zookeeper);
+            return checkKafkaLegalInternal(bootstrapServers, clientProps, zookeeper, metadataMode);
         } catch (IllegalArgumentException e) {
             logger.warn("method=checkKafkaLegal||msg=target or client properties rejected||reason={}", e.getMessage());
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, e.getMessage());
@@ -82,7 +89,22 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         }
     }
 
-    private Result<KafkaValidate> checkKafkaLegalInternal(String bootstrapServers, Properties clientProps, String zookeeper) {
+    private Result<KafkaValidate> checkKafkaLegalInternal(String bootstrapServers, Properties clientProps,
+                                                          String zookeeper, String metadataMode) {
+        ClusterMetadataModeEnum explicitMode = null;
+        if (!ValidateUtils.isBlank(metadataMode)) {
+            explicitMode = ClusterMetadataModeEnum.fromCode(metadataMode);
+            if (explicitMode == null) {
+                throw new IllegalArgumentException("metadataMode只允许为ZOOKEEPER或KRAFT");
+            }
+            if (explicitMode == ClusterMetadataModeEnum.KRAFT && !ValidateUtils.isBlank(zookeeper)) {
+                throw new IllegalArgumentException("KRaft模式不允许配置zookeeper");
+            }
+            if (explicitMode == ClusterMetadataModeEnum.ZOOKEEPER && ValidateUtils.isBlank(zookeeper)) {
+                throw new IllegalArgumentException("ZooKeeper模式下zookeeper不允许为空");
+            }
+        }
+
         if (ValidateUtils.isBlank(bootstrapServers) && ValidateUtils.isBlank(zookeeper)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "bootstrapServers与zookeeper不能同时为空");
         }
@@ -98,14 +120,38 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
                 ? new Properties()
                 : KafkaClientPropertiesSanitizer.sanitize(clientProps, bootstrapServers, connectionTimeoutMs);
 
+        // KRaft has no ZooKeeper endpoint or zookeeper.connect broker config.
+        // Keep this path AdminClient-only so validation does not open a
+        // ZooKeeper session or report a false "run raft" error.
+        if (explicitMode == ClusterMetadataModeEnum.KRAFT) {
+            if (ValidateUtils.isBlank(bootstrapServers)) {
+                return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KRaft模式下bootstrapServers不允许为空");
+            }
+            if (!checkBSLegal(bootstrapServers, safeClientProps)) {
+                KafkaValidate kafkaValidate = new KafkaValidate();
+                kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.KRAFT.getCode());
+                kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR,
+                        ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
+                return Result.buildSuc(kafkaValidate);
+            }
+
+            KafkaValidate kafkaValidate = getKRaftDataFromBootstrap(bootstrapServers, safeClientProps);
+            kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.KRAFT.getCode());
+            return Result.buildSuc(kafkaValidate);
+        }
+
         if (!ValidateUtils.isBlank(bootstrapServers) && !ValidateUtils.isBlank(zookeeper)) {
             // 检查ZK 和 BS
-            return this.checkZKAndBSLegal(bootstrapServers, safeClientProps, zookeeper);
+            KafkaValidate kafkaValidate = this.checkZKAndBSLegal(bootstrapServers, safeClientProps, zookeeper);
+            kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.ZOOKEEPER.getCode());
+            return Result.buildSuc(kafkaValidate);
         }
 
         if (!ValidateUtils.isBlank(zookeeper)) {
             // 仅检查ZK
-            return Result.buildSuc(this.checkZKLegalAndTryGetInfo(zookeeper));
+            KafkaValidate kafkaValidate = this.checkZKLegalAndTryGetInfo(zookeeper);
+            kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.ZOOKEEPER.getCode());
+            return Result.buildSuc(kafkaValidate);
         }
 
         // 检查BS
@@ -120,13 +166,13 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         return Result.buildSuc(this.getDataAndIgnoreCheckBSLegal(bootstrapServers, safeClientProps));
     }
 
-    private Result<KafkaValidate> checkZKAndBSLegal(String bootstrapServers, Properties clientProps, String zookeeper) {
+    private KafkaValidate checkZKAndBSLegal(String bootstrapServers, Properties clientProps, String zookeeper) {
         KafkaValidate kafkaValidate = this.checkZKLegalAndTryGetInfo(zookeeper);
         if (!checkBSLegal(bootstrapServers, clientProps)) {
             kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR, ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
         }
 
-        return Result.buildSuc(kafkaValidate);
+        return kafkaValidate;
     }
 
     private boolean checkBSLegal(String bootstrapServers, Properties clientProps) {
@@ -191,6 +237,31 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
         }
     }
 
+    private KafkaValidate getKRaftDataFromBootstrap(String bootstrapServers, Properties clientProps) {
+        AdminClient adminClient = null;
+        KafkaValidate kafkaValidate = new KafkaValidate();
+        try {
+            adminClient = AdminClient.create(clientProps);
+            DescribeClusterResult describeClusterResult = adminClient.describeCluster(
+                    new DescribeClusterOptions().timeoutMs(connectionTimeoutMs));
+            Collection<Node> nodeCollection = describeClusterResult.nodes()
+                    .get(connectionTimeoutMs, TimeUnit.MILLISECONDS);
+            if (nodeCollection == null || nodeCollection.isEmpty()) {
+                kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR,
+                        ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
+            }
+        } catch (Exception e) {
+            logger.error("method=getKRaftDataFromBootstrap||bootstrapServers={}||msg=get cluster-info failed||errMsg=exception",
+                    bootstrapServers, e);
+            kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR,
+                    ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
+        } finally {
+            if (adminClient != null) {
+                adminClient.close(Duration.ofMillis(connectionTimeoutMs));
+            }
+        }
+        return kafkaValidate;
+    }
 
     private KafkaValidate checkZKLegalAndTryGetInfo(String zookeeper) {
         KafkaValidate kafkaZKValidate = new KafkaValidate();

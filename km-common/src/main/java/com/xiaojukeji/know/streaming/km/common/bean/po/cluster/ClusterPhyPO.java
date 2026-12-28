@@ -114,6 +114,11 @@ public class ClusterPhyPO extends BasePO {
         if (metadataMode == ClusterMetadataModeEnum.KRAFT && !ValidateUtils.isBlank(clusterPhyPO.zookeeper)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KRaft模式不允许配置zookeeper");
         }
+        String versionModeError = ClusterMetadataModeUtil.validateVersionCompatibility(
+                metadataMode.getCode(), clusterPhyPO.kafkaVersion);
+        if (!ValidateUtils.isBlank(versionModeError)) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, versionModeError);
+        }
         if (ValidateUtils.isNull(clusterPhyPO.description)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "description不允许为null");
         }
