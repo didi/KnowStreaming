@@ -28,8 +28,9 @@ const LeftSider = () => {
 
   const getSupportKafkaVersion = () => {
     Utils.request(API.supportKafkaVersion).then((res) => {
-      const versions = Object.keys(res || {}).sort((left, right) => compareKafkaVersions(right, left));
-      setKafkaVersion(versions.reduce((result, version) => ({ ...result, [version]: res[version] }), {}));
+      const response: Record<string, any> = (res || {}) as Record<string, any>;
+      const versions = Object.keys(response).sort((left, right) => compareKafkaVersions(right, left));
+      setKafkaVersion(versions.reduce((result, version) => ({ ...result, [version]: response[version] }), {}));
     });
   };
 
