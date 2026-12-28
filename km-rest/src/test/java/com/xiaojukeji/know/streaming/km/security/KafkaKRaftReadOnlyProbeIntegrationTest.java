@@ -8,7 +8,6 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.FixedHostPortGenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -33,7 +32,7 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
     void readsMetadataFromRealKafkaKRaftBroker() throws Exception {
         String image = System.getProperty("kraft.kafka.image",
                 System.getenv().getOrDefault("KRAFT_KAFKA_IMAGE", "apache/kafka:4.0.0"));
-        try (FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(DockerImageName.parse(image))
+        try (FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(image)
                 .withFixedExposedPort(HOST_PORT, BROKER_PORT)
                 .withEnv("KAFKA_NODE_ID", "1")
                 .withEnv("KAFKA_PROCESS_ROLES", "broker,controller")
