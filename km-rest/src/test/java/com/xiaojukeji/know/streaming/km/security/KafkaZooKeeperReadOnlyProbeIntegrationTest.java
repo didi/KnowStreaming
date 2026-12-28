@@ -28,13 +28,13 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
     private static final int BROKER_PORT = 9092;
     private static final int HOST_BROKER_PORT = 19092;
     private static final int ZOOKEEPER_PORT = 2181;
-    private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(4);
+    private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(2);
 
     @Test
     void readsMetadataFromRealKafkaZooKeeperBroker() throws Exception {
         String kafkaImage = requiredProperty("legacy.kafka.image");
         String zookeeperImage = requiredProperty("legacy.zookeeper.image");
-        String cpVersion = requiredProperty("legacy.cp.version");
+        requiredProperty("legacy.cp.version");
         String kafkaVersion = requiredProperty("legacy.kafka.version");
 
         Network network = Network.newNetwork();
@@ -45,14 +45,20 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
                 .withEnv("ZOOKEEPER_TICK_TIME", "2000")
                 .withExposedPorts(ZOOKEEPER_PORT)
                 .waitingFor(Wait.forListeningPort().withStartupTimeout(STARTUP_TIMEOUT));
-             FixedHostPortGenericContainer<?> kafka = createKafkaContainer(network, kafkaImage, cpVersion)) {
-            zookeeper.start();
-            kafka.start();
+             FixedHostPortGenericContainer<?> kafka = createKafkaContainer(network, kafkaImage)) {
+            try {
+                zookeeper.start();
+                kafka.start();
+            } catch (Exception e) {
+                System.err.println("Kafka " + kafkaVersion + " container logs:\n" + kafka.getLogs());
+                throw e;
+            }
 
-            String zookeeperAddress = zookeeper.getHost() + ":" + zookeeper.getMappedPort(ZOOKEEPER_PORT);
-            String bootstrapServers = "localhost:" + HOST_BROKER_PORT;
-            waitForZooKeeperBroker(zookeeperAddress);
-            waitForKafkaBroker(bootstrapServers);
+            try {
+                String zookeeperAddress = zookeeper.getHost() + ":" + zookeeper.getMappedPort(ZOOKEEPER_PORT);
+                String bootstrapServers = "localhost:" + HOST_BROKER_PORT;
+                waitForZooKeeperBroker(zookeeperAddress);
+                waitForKafkaBroker(bootstrapServers);
 
             try (ZooKeeper client = new ZooKeeper(zookeeperAddress, 10000, event -> { })) {
                 List<String> brokerIds = waitForZooKeeperBroker(client);
@@ -67,12 +73,17 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
             properties.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
             properties.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, "10000");
             properties.put(AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, "10000");
-            try (AdminClient adminClient = AdminClient.create(properties)) {
+                try (AdminClient adminClient = AdminClient.create(properties)) {
                 assertFalse(adminClient.describeCluster().nodes().get(30, TimeUnit.SECONDS).isEmpty(),
                         "Kafka " + kafkaVersion + " returned no brokers through AdminClient");
                 Set<String> topics = adminClient.listTopics(new ListTopicsOptions().listInternal(false))
                         .names().get(30, TimeUnit.SECONDS);
                 assertTrue(topics != null, "Kafka " + kafkaVersion + " returned null topic metadata");
+                }
+            } catch (Exception e) {
+                System.err.println("Kafka " + kafkaVersion + " ZooKeeper compatibility failure logs:\n" +
+                        kafka.getLogs());
+                throw e;
             }
         } finally {
             network.close();
@@ -80,8 +91,7 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
     }
 
     private static FixedHostPortGenericContainer<?> createKafkaContainer(Network network,
-                                                                           String image,
-                                                                           String cpVersion) {
+                                                                           String image) {
         FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(image)
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
@@ -90,21 +100,11 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
                 .withEnv("KAFKA_ZOOKEEPER_CONNECT", "zookeeper:2181")
                 .withEnv("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
                 .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "true")
-                .waitingFor(Wait.forListeningPort().withStartupTimeout(STARTUP_TIMEOUT));
+                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:" + BROKER_PORT)
+                .withEnv("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://localhost:" + HOST_BROKER_PORT)
+                .withEnv("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "PLAINTEXT:PLAINTEXT");
 
-        if (isLegacyListenerImage(cpVersion)) {
-            kafka.withEnv("KAFKA_ADVERTISED_HOST_NAME", "localhost")
-                    .withEnv("KAFKA_ADVERTISED_PORT", String.valueOf(HOST_BROKER_PORT))
-                    .withEnv("KAFKA_PORT", String.valueOf(BROKER_PORT));
-        } else {
-            kafka.withEnv("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:" + BROKER_PORT)
-                    .withEnv("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://localhost:" + HOST_BROKER_PORT);
-        }
         return kafka;
-    }
-
-    private static boolean isLegacyListenerImage(String cpVersion) {
-        return cpVersion.startsWith("3.") || cpVersion.startsWith("4.");
     }
 
     private static void waitForKafkaBroker(String bootstrapServers) throws Exception {
