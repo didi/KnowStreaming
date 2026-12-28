@@ -36,7 +36,7 @@ export const METADATA_MODE_ZOOKEEPER = 'ZOOKEEPER';
 export const METADATA_MODE_KRAFT = 'KRAFT';
 
 /** Resolve the explicit mode first, then preserve the legacy runState signal. */
-export const resolveMetadataMode = (clusterInfo: any = '') => {
+export const resolveMetadataMode = (clusterInfo: any = {}) => {
   const explicitMode = String(clusterInfo?.metadataMode || '').toUpperCase();
   if (explicitMode === METADATA_MODE_ZOOKEEPER || explicitMode === METADATA_MODE_KRAFT) {
     return explicitMode;
@@ -47,7 +47,7 @@ export const resolveMetadataMode = (clusterInfo: any = '') => {
   return METADATA_MODE_ZOOKEEPER;
 };
 
-export const isKRaftCluster = (clusterInfo: any = '') => resolveMetadataMode(clusterInfo) === METADATA_MODE_KRAFT;
+export const isKRaftCluster = (clusterInfo: any = {}) => resolveMetadataMode(clusterInfo) === METADATA_MODE_KRAFT;
 
 /**
  * Compare Kafka versions by their numeric components.
