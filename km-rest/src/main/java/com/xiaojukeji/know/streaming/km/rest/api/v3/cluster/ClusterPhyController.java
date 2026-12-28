@@ -4,6 +4,7 @@ import com.didiglobal.logi.security.util.HttpRequestUtil;
 import com.xiaojukeji.know.streaming.km.common.bean.dto.cluster.ClusterPhyAddDTO;
 import com.xiaojukeji.know.streaming.km.common.bean.dto.cluster.ClusterPhyModifyDTO;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.ClusterPhy;
+import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.KafkaKRaftReadOnlySnapshot;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.Result;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.ResultStatus;
 import com.xiaojukeji.know.streaming.km.common.bean.vo.cluster.ClusterPhyBaseCombineExistVO;
@@ -67,6 +68,13 @@ public class ClusterPhyController {
         }
 
         return Result.buildSuc(ConvertUtil.obj2Obj(clusterPhy, ClusterPhyBaseVO.class));
+    }
+
+    @ApiOperation(value = "KRaft只读元数据探针")
+    @GetMapping(value = "physical-clusters/{clusterPhyId}/kraft-readonly-probe")
+    @ResponseBody
+    public Result<KafkaKRaftReadOnlySnapshot> probeKRaftReadOnly(@PathVariable Long clusterPhyId) throws Exception {
+        return Result.buildSuc(clusterPhyService.probeKRaftReadOnly(clusterPhyId));
     }
 
     @ApiOperation(value = "物理集群基本信息", notes = "")

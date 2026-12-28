@@ -42,6 +42,11 @@ public class ClusterPhy implements Comparable<ClusterPhy>, EntityIdInterface {
     private String kafkaVersion;
 
     /**
+     * Kafka metadata mode, either ZOOKEEPER or KRAFT.
+     */
+    private String metadataMode;
+
+    /**
      * ZK地址
      */
     private String zookeeper;

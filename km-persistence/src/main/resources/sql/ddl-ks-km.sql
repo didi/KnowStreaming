@@ -255,6 +255,7 @@ CREATE TABLE `ks_km_physical_cluster` (
   `zookeeper` varchar(2048) NOT NULL DEFAULT '' COMMENT 'zk地址',
   `bootstrap_servers` varchar(2048) NOT NULL DEFAULT '' COMMENT 'server地址',
   `kafka_version` varchar(32) NOT NULL DEFAULT '' COMMENT 'kafka版本',
+  `metadata_mode` varchar(16) NOT NULL DEFAULT 'ZOOKEEPER' COMMENT 'Kafka元数据模式，ZOOKEEPER或KRAFT',
   `client_properties` text COMMENT 'Kafka客户端配置',
   `jmx_properties` text COMMENT 'JMX配置',
   `zk_properties` text COMMENT 'ZK配置',

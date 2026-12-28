@@ -53,7 +53,7 @@
 整体具有以下特点：
 
 - 👀 &nbsp;**零侵入、全覆盖**
-  - 无需侵入改造 `Apache Kafka` ，一键便能纳管 `0.10.x` ~ `3.x.x` 众多版本的Kafka，包括 `ZK` 或 `Raft` 运行模式的版本，同时在兼容架构上具备良好的扩展性，帮助您提升集群管理水平；
+  - 无需侵入改造 `Apache Kafka` ，兼容架构覆盖 `0.10.x` ~ `4.4.x` 的版本锚点，并区分 `ZK` 与 `KRaft` 元数据模式。4.4 兼容能力正在按阶段完成，当前 P0 已提供 KRaft 只读元数据探针；
 
 - 🌪️ &nbsp;**零成本、界面化**
   - 提炼高频 CLI 能力，设计合理的产品路径，提供清新美观的 GUI 界面，支持 Cluster、Broker、Zookeeper、Topic、ConsumerGroup、Message、ACL、Connect 等组件 GUI 管理，普通用户5分钟即可上手；

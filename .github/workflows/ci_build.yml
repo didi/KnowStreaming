@@ -35,6 +35,38 @@ jobs:
         -Dtest=ClusterPermissionInterceptorTest,ClusterPermissionServiceTest,UtilsControllerSecurityTest,SwaggerConfigSecurityTest,CustomGlobalExceptionHandlerTest,SensitiveCredentialLoggingTest,BrowserSecretRemovalTest,LoginTransportSecurityTest,LdapLoginSecurityTest,LdapFilterSecurityTest,TrickLoginSecurityTest,ManagementExposureSecurityTest,CommonUtilsSecurityTest,KafkaClientPropertiesSanitizerTest,CookieSecurityUtilTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
+    - name: Set up JDK 17 for Kafka compatibility PoC
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Run Kafka compatibility tests on JDK 17
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=ClusterMetadataModeTest,KafkaKRaftReadOnlyProbeTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
+    - name: Configure Docker Java API for Testcontainers
+      run: echo "api.version=1.40" > "$HOME/.docker-java.properties"
+
+    - name: Run real Kafka 3.9 KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:3.9.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
+    - name: Run real Kafka 4.4 KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:4.4.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
     - name: Build With Maven
       run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
 

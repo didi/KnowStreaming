@@ -1,6 +1,7 @@
 package com.xiaojukeji.know.streaming.km.core.service.cluster;
 
 import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.ClusterPhy;
+import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.KafkaKRaftReadOnlySnapshot;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.Result;
 import com.xiaojukeji.know.streaming.km.common.bean.po.cluster.ClusterPhyPO;
 import com.xiaojukeji.know.streaming.km.common.exception.AdminOperateException;
@@ -73,4 +74,10 @@ public interface ClusterPhyService {
      * @return
      */
     List<String> getClusterVersionList();
+
+    /**
+     * Run the read-only KRaft metadata proof of concept for a configured
+     * KRaft cluster.
+     */
+    KafkaKRaftReadOnlySnapshot probeKRaftReadOnly(Long clusterPhyId) throws Exception;
 }
