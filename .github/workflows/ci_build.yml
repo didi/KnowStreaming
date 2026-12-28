@@ -51,6 +51,7 @@ jobs:
     - name: Run real Kafka 3.9 KRaft integration test on JDK 17
       env:
         KRAFT_KAFKA_IMAGE: apache/kafka:3.9.0
+        DOCKER_API_VERSION: '1.40'
       run: >-
         mvn -pl km-rest -am
         -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
@@ -59,6 +60,7 @@ jobs:
     - name: Run real Kafka 4.4 KRaft integration test on JDK 17
       env:
         KRAFT_KAFKA_IMAGE: apache/kafka:4.4.0
+        DOCKER_API_VERSION: '1.40'
       run: >-
         mvn -pl km-rest -am
         -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
