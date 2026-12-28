@@ -1,0 +1,53 @@
+name: Publish Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: GitHub Actions run ID containing the uploaded package artifact
+        required: true
+        type: string
+      artifact_name:
+        description: Uploaded artifact name
+        required: true
+        default: KnowStreaming-3.5.0-beta.1.tar.gz
+        type: string
+      release_tag:
+        description: Existing GitHub release tag to receive the assets
+        required: true
+        default: v3.5.0-beta.1
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: artifact
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Generate SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="artifact/${{ inputs.artifact_name }}"
+          test -s "$package"
+          sha256sum "$package" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload "${{ inputs.release_tag }}" \
+            "artifact/${{ inputs.artifact_name }}" \
+            SHA256SUMS \
+            --clobber
