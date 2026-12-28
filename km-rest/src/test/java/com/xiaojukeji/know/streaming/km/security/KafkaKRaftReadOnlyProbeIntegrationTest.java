@@ -27,6 +27,7 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
     private static final int BROKER_PORT = 9092;
     private static final int HOST_PORT = 19092;
     private static final String TOPIC_NAME = "ks-kraft-readonly-integration";
+    private static final String CLUSTER_ID = "4L6g3nShT-eMCtK--X86sw";
 
     @Test
     void readsMetadataFromRealKafkaKRaftBroker() throws Exception {
@@ -42,6 +43,7 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
                 .withEnv("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
                 .withEnv("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT")
                 .withEnv("KAFKA_INTER_BROKER_LISTENER_NAME", "PLAINTEXT")
+                .withEnv("CLUSTER_ID", CLUSTER_ID)
                 .withEnv("KAFKA_LOG_DIRS", "/tmp/kraft-combined-logs")
                 .withEnv("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
                 .withEnv("KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "1")
