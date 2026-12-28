@@ -102,6 +102,9 @@ request:                          # 请求相关的配置
 # 集群接入的服务端出站安全策略。开启后只允许明确配置的主机/CIDR和端口。
 # 生产环境请按实际 Kafka、ZooKeeper 和 JMX 网段补充 allowlist，空列表表示拒绝所有新目标。
 security:
+  trick-login:
+    # Header-based login is disabled by default and only accepts loopback requests when enabled.
+    enabled: false
   outbound:
     cluster:
       enabled: true
@@ -119,7 +122,10 @@ management:
     web:
       base-path: /metrics
       exposure:
-        include: '*'
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
   health:
     elasticsearch:
       enabled: false

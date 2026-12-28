@@ -9,6 +9,7 @@ import com.xiaojukeji.know.streaming.km.common.constant.ApiPrefix;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
 import com.xiaojukeji.know.streaming.km.common.security.CookieSecurityUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.HandlerMethod;
@@ -42,6 +43,13 @@ public class PermissionInterceptor implements HandlerInterceptor {
     private TrickJumpLoginService trickJumpLoginService;
 
     /**
+     * Trick login is an emergency integration hook. It must be explicitly
+     * enabled and can only be used from the local host.
+     */
+    @Value("${security.trick-login.enabled:false}")
+    private boolean trickLoginEnabled;
+
+    /**
      * 拦截预处理
      * @return boolean false:拦截, 不向下执行, true:放行
      */
@@ -57,7 +65,8 @@ public class PermissionInterceptor implements HandlerInterceptor {
         }
 
         // 检查是否免登录调用
-        if (trickJumpLoginService.isOpenTrickJumpLogin(request)) {
+        if (trickLoginEnabled && isTrustedTrickLoginSource(request)
+                && trickJumpLoginService.isOpenTrickJumpLogin(request)) {
             String userName = trickJumpLoginService.checkTrickJumpLogin(request);
             if (userName != null) {
                 // 允许免登录调用接口
@@ -82,6 +91,16 @@ public class PermissionInterceptor implements HandlerInterceptor {
         }
         CookieSecurityUtil.ensureCsrfToken(request, response);
         return true;
+    }
+
+    static boolean isTrustedTrickLoginSource(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String remoteAddress = request.getRemoteAddr();
+        return "127.0.0.1".equals(remoteAddress)
+                || "::1".equals(remoteAddress)
+                || "0:0:0:0:0:0:0:1".equals(remoteAddress);
     }
 
     /**************************************************** private method ****************************************************/
