@@ -715,6 +715,7 @@
 - 增加基于公开 Kafka `AdminClient` 的 KRaft 只读探针，读取集群 ID、Controller、Broker 数量和 Topic 数量。
 - 增加 Kafka 3.9.x 与 4.4.x 官方 Apache Kafka KRaft 单节点容器集成测试。
 - 增加 Kafka 3.7.0 至 4.4.0 版本路由锚点，保留现有 ZooKeeper 内部 API 作为 legacy 路径。
+- 升级 Testcontainers 到 1.20.4，适配当前 Docker API，保证 KRaft 集成测试可以连接 CI Docker daemon。
 
 **验证**
 
