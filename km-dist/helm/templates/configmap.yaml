@@ -12,6 +12,7 @@ data:
   application-test.yml: |
     server:
       port: 80 # 服务端口
+      forward-headers-strategy: framework
       tomcat:
         accept-count: 1000
         max-connections: 10000
@@ -72,10 +73,16 @@ data:
         driver-class-name: org.mariadb.jdbc.Driver
         app-name: know-streaming
         resource-extend-bean-name: myResourceExtendImpl
-        login-extend-bean-name: logiSecurityDefaultLoginExtendImpl
+        login-extend-bean-name: plainLoginExtendImpl
 
     logging:
       config: classpath:logback-spring.xml
+
+    security:
+      swagger:
+        enabled: false
+      login:
+        require-https: true
 
     thread-pool:
       es:

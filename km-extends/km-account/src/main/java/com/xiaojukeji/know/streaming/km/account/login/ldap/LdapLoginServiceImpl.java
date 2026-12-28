@@ -9,20 +9,20 @@ import com.didiglobal.logi.security.common.vo.user.UserBriefVO;
 import com.didiglobal.logi.security.exception.LogiSecurityException;
 import com.didiglobal.logi.security.extend.LoginExtend;
 import com.didiglobal.logi.security.service.UserService;
-import com.didiglobal.logi.security.util.AESUtils;
 import com.didiglobal.logi.security.util.CopyBeanUtil;
-import com.didiglobal.logi.security.util.HttpRequestUtil;
 import com.xiaojukeji.know.streaming.km.account.KmAccountConfig;
 import com.xiaojukeji.know.streaming.km.account.common.bizenum.LoginServiceNameEnum;
 import com.xiaojukeji.know.streaming.km.account.common.ldap.LdapPrincipal;
 import com.xiaojukeji.know.streaming.km.account.login.ldap.remote.LdapAuthentication;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
+import com.xiaojukeji.know.streaming.km.common.security.AccountAuthorizationService;
 import com.xiaojukeji.know.streaming.km.common.security.CookieSecurityUtil;
 import com.xiaojukeji.know.streaming.km.common.utils.CommonUtils;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -52,11 +52,27 @@ public class LdapLoginServiceImpl implements LoginExtend {
     @Autowired
     private LdapAuthentication ldapAuthentication;
 
+    /**
+     * Implemented by the REST layer so the account module does not depend on
+     * REST authorization classes.
+     */
+    @Autowired(required = false)
+    private AccountAuthorizationService accountAuthorizationService;
+
+    @Value("${security.login.require-https:true}")
+    private boolean requireHttps;
+
     @Override
     public UserBriefVO verifyLogin(AccountLoginDTO loginDTO,
                                    HttpServletRequest request,
                                    HttpServletResponse response) throws LogiSecurityException {
-        String decodePasswd = AESUtils.decrypt(loginDTO.getPw());
+        if (requireHttps && !request.isSecure()) {
+            response.setStatus(HttpServletResponse.SC_UPGRADE_REQUIRED);
+            throw new LogiSecurityException(ResultCode.USER_CREDENTIALS_ERROR);
+        }
+        // The login endpoint must be served over HTTPS. Passwords are no longer
+        // wrapped with a browser-visible static AES key.
+        String decodePasswd = loginDTO.getPw();
 
         // 去LDAP验证账密
         LdapPrincipal ldapAttrsInfo = ldapAuthentication.authenticate(loginDTO.getUserName(), decodePasswd);
@@ -122,7 +138,7 @@ public class LdapLoginServiceImpl implements LoginExtend {
         }
 
         // 检查是否已经登录
-        String userName = HttpRequestUtil.getOperator(request);
+        String userName = getSessionUserName(request);
         if(StringUtils.isEmpty(userName)) {
             // 未登录
             logout(request, response);
@@ -133,6 +149,14 @@ public class LdapLoginServiceImpl implements LoginExtend {
         User user = userService.getUserByUserName(userName);
         if(user == null) {
             throw new LogiSecurityException(ResultCode.USER_NOT_EXISTS);
+        }
+
+        if (accountAuthorizationService == null
+                || !accountAuthorizationService.isAuthorized(userName, request.getMethod(), request.getRequestURI())) {
+            LOGGER.warn("method=interceptorCheck||userName={}||method={}||uri={}||msg=permission denied",
+                    userName, request.getMethod(), request.getRequestURI());
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "permission denied");
+            return Boolean.FALSE;
         }
 
         initLoginContext(request, response, userName, user.getId(), false);
@@ -154,6 +178,12 @@ public class LdapLoginServiceImpl implements LoginExtend {
         CookieSecurityUtil.addIdentityCookie(request, response, USER, userName, COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
         CookieSecurityUtil.addIdentityCookie(request, response, USER_ID, userId.toString(), COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
         CookieSecurityUtil.ensureCsrfToken(request, response);
+    }
+
+    private String getSessionUserName(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object userName = session == null ? null : session.getAttribute(USER);
+        return userName instanceof String ? (String) userName : null;
     }
 
     static boolean matchesMapping(String requestMappingValue, String mapping) {

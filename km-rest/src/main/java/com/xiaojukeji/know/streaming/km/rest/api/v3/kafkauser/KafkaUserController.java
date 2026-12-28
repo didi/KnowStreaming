@@ -34,7 +34,7 @@ public class KafkaUserController {
     @PostMapping(value ="kafka-users")
     @ResponseBody
     public Result<Void> createKafkaUser(@Validated @RequestBody ClusterKafkaUserTokenDTO dto) {
-        return kafkaUserManager.createKafkaUserWithTokenEncrypted(dto, HttpRequestUtil.getOperator());
+        return kafkaUserManager.createKafkaUserWithToken(dto, HttpRequestUtil.getOperator());
     }
 
     @ApiOperation(value = "删除KafkaUser", notes = "")
@@ -48,13 +48,13 @@ public class KafkaUserController {
     @PutMapping(value ="kafka-users/token")
     @ResponseBody
     public Result<Void> modifyKafkaUserToken(@Validated @RequestBody ClusterKafkaUserTokenDTO dto) {
-        return kafkaUserManager.modifyKafkaUserWithTokenEncrypted(dto, HttpRequestUtil.getOperator());
+        return kafkaUserManager.modifyKafkaUserWithToken(dto, HttpRequestUtil.getOperator());
     }
 
     @ApiOperation(value = "查看KafkaUser密码", notes = "")
     @GetMapping(value ="clusters/{clusterPhyId}/kafka-users/{kafkaUser}/token")
     @ResponseBody
     public Result<KafkaUserTokenVO> getKafkaUserToken(@PathVariable Long clusterPhyId, @PathVariable String kafkaUser) {
-        return kafkaUserManager.getKafkaUserTokenWithEncrypt(clusterPhyId, kafkaUser);
+        return kafkaUserManager.getKafkaUserToken(clusterPhyId, kafkaUser);
     }
 }

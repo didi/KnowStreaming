@@ -1,5 +1,6 @@
 server:
   port: 8080 # 服务端口
+  forward-headers-strategy: framework
   tomcat:
     accept-count: 1000
     max-connections: 10000
@@ -42,7 +43,7 @@ spring:
     driver-class-name: org.mariadb.jdbc.Driver
     app-name: know-streaming
     resource-extend-bean-name: myResourceExtendImpl
-    login-extend-bean-name: logiSecurityDefaultLoginExtendImpl
+    login-extend-bean-name: plainLoginExtendImpl
 
 logging:
   config: classpath:logback-spring.xml
@@ -102,6 +103,10 @@ request:                          # 请求相关的配置
 # 集群接入的服务端出站安全策略。开启后只允许明确配置的主机/CIDR和端口。
 # 生产环境请按实际 Kafka、ZooKeeper 和 JMX 网段补充 allowlist，空列表表示拒绝所有新目标。
 security:
+  swagger:
+    enabled: false
+  login:
+    require-https: true
   trick-login:
     # Header-based login is disabled by default and only accepts loopback requests when enabled.
     enabled: false

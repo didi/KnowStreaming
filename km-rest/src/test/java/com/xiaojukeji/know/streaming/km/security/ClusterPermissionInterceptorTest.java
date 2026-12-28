@@ -12,6 +12,7 @@ class ClusterPermissionInterceptorTest {
     @Test
     void mapsNetworkInitiatingEndpointsToExistingPermissionPoints() {
         assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/utils/kafka-validator"));
+        assertEquals(2000, interceptor.requiredPermission("GET", "/ks-km/api/v3/utils/zookeeper-data"));
         assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1601, interceptor.requiredPermission("PUT", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1599, interceptor.requiredPermission("DELETE", "/ks-km/api/v3/physical-clusters"));

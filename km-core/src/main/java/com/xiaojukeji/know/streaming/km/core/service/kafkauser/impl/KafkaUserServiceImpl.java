@@ -127,7 +127,7 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
                 OperationEnum.ADD.getDesc(),
                 ModuleEnum.KAFKA_USER.getDesc(),
                 MsgConstant.getKafkaUserBizStr(param.getClusterPhyId(), param.getKafkaUserName()),
-                param.toString()
+                kafkaUserOperationSummary(param.getClusterPhyId(), param.getKafkaUserName())
         ));
 
         // 返回结果
@@ -168,7 +168,7 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
                 OperationEnum.DELETE.getDesc(),
                 ModuleEnum.KAFKA_USER.getDesc(),
                 MsgConstant.getKafkaUserBizStr(param.getClusterPhyId(), param.getKafkaUserName()),
-                param.toString()
+                kafkaUserOperationSummary(param.getClusterPhyId(), param.getKafkaUserName())
         ));
 
         // 返回结果
@@ -209,7 +209,7 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
                 OperationEnum.EDIT.getDesc(),
                 ModuleEnum.KAFKA_USER.getDesc(),
                 MsgConstant.getKafkaUserBizStr(param.getClusterPhyId(), param.getKafkaUserName()),
-                param.toString()
+                kafkaUserOperationSummary(param.getClusterPhyId(), param.getKafkaUserName())
         ));
 
         // 返回结果
@@ -267,7 +267,7 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
 
             return Result.buildSuc(props);
         } catch (Exception e) {
-            log.error("method=generateScramCredential||clusterPhyId={}||token={}||errMsg=exception", clusterPhyId, token, e);
+            log.error("method=generateScramCredential||clusterPhyId={}||errMsg=exception", clusterPhyId, e);
 
             return Result.buildFromRSAndMsg(ResultStatus.KAFKA_OPERATE_FAILED, e.getMessage());
         }
@@ -307,7 +307,7 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
             // 存在，并且没有不相等的情况，这返回true
             return existScram && !existNotEqual;
         } catch (Exception e) {
-            log.error("method=isTokenEqual2CredentialProps||clusterPhyId={}||credentialProps={}||token={}||errMsg=exception", clusterPhyId, credentialProps, token, e);
+            log.error("method=isTokenEqual2CredentialProps||clusterPhyId={}||errMsg=exception", clusterPhyId, e);
 
             return false;
         }
@@ -402,6 +402,11 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
 
     /**************************************************** private method ****************************************************/
 
+    /** Keep operation records useful without serializing KafkaUserReplaceParam's token. */
+    private String kafkaUserOperationSummary(Long clusterPhyId, String kafkaUserName) {
+        return String.format("clusterPhyId=%s,kafkaUserName=%s", clusterPhyId, kafkaUserName);
+    }
+
 
     private Result<Void> replaceKafkaUserInDB(Long clusterPhyId, String kafkaUser, String rowToken) {
         try {
@@ -464,7 +469,8 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
             adminZkClient.changeConfigs(ConfigType.User(), param.getKafkaUserName(), properties);
             return Result.buildSuc();
         } catch (Exception e) {
-            log.error("method=replaceKafkaUserByZKClient||parma={}||errMsg={}", itemParam, e.getMessage());
+            log.error("method=replaceKafkaUserByZKClient||clusterPhyId={}||kafkaUser={}||errMsg=exception",
+                    param.getClusterPhyId(), param.getKafkaUserName(), e);
 
             return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, e.getMessage());
         }
@@ -496,7 +502,8 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
 
             return Result.buildSuc();
         } catch (Exception e) {
-            log.error("method=replaceKafkaUserByKafkaClient||parma={}||errMsg={}", itemParam, e.getMessage());
+            log.error("method=replaceKafkaUserByKafkaClient||clusterPhyId={}||kafkaUser={}||errMsg=exception",
+                    param.getClusterPhyId(), param.getKafkaUserName(), e);
 
             return Result.buildFromRSAndMsg(ResultStatus.KAFKA_OPERATE_FAILED, e.getMessage());
         }
@@ -513,7 +520,8 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
             kafkaZkClient.createConfigChangeNotification(ConfigType.User() + "/" + param.getKafkaUserName());
             return Result.buildSuc();
         } catch (Exception e) {
-            log.error("method=deleteKafkaUserByZKClient||parma={}||errMsg={}", itemParam, e.getMessage());
+            log.error("method=deleteKafkaUserByZKClient||clusterPhyId={}||kafkaUser={}||errMsg=exception",
+                    param.getClusterPhyId(), param.getKafkaUserName(), e);
 
             return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, e.getMessage());
         }
@@ -541,7 +549,8 @@ public class KafkaUserServiceImpl extends BaseKafkaVersionControlService impleme
 
             return Result.buildSuc();
         } catch (Exception e) {
-            log.error("method=deleteKafkaUserByKafkaClient||parma={}||errMsg={}", itemParam, e.getMessage());
+            log.error("method=deleteKafkaUserByKafkaClient||clusterPhyId={}||kafkaUser={}||errMsg=exception",
+                    param.getClusterPhyId(), param.getKafkaUserName(), e);
 
             return Result.buildFromRSAndMsg(ResultStatus.KAFKA_OPERATE_FAILED, e.getMessage());
         }

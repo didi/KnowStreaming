@@ -55,14 +55,10 @@ public class PermissionInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        String classRequestMappingValue = null;
-        try {
-            classRequestMappingValue = getClassRequestMappingValue(handler);
-        } catch (Exception e) {
-            LOGGER.error(
-                "method=preHandle||uri={}||msg=parse class request-mapping failed",
-                request.getRequestURI(), e);
-        }
+        // Use the concrete request URI for the whitelist check. A class-level
+        // mapping such as /account would otherwise whitelist every endpoint in
+        // the account controller, including password and user-management APIs.
+        String requestMappingValue = request.getRequestURI();
 
         // 检查是否免登录调用
         if (trickLoginEnabled && isTrustedTrickLoginSource(request)
@@ -79,10 +75,13 @@ public class PermissionInterceptor implements HandlerInterceptor {
         }
 
         List<String> whiteMappingValues = new ArrayList<>();
-        whiteMappingValues.add(LOGIN_MAPPING);
+        // Only the actual login action is public. Keeping the controller
+        // prefix here would also bypass authentication for logout and account
+        // administration endpoints under /account/**.
+        whiteMappingValues.add(LOGIN_ENDPOINT);
         whiteMappingValues.add(OPEN_URL_PREFIX);
 
-        boolean passed = loginService.interceptorCheck(request, response, classRequestMappingValue, whiteMappingValues);
+        boolean passed = loginService.interceptorCheck(request, response, requestMappingValue, whiteMappingValues);
         if (!passed) {
             return false;
         }

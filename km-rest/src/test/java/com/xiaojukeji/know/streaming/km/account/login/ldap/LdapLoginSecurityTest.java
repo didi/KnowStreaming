@@ -12,5 +12,6 @@ class LdapLoginSecurityTest {
         assertTrue(LdapLoginServiceImpl.matchesMapping(loginMapping, loginMapping));
         assertTrue(LdapLoginServiceImpl.matchesMapping(loginMapping + "/login", loginMapping));
         assertFalse(LdapLoginServiceImpl.matchesMapping("/logi-security/api/v1/accounting", loginMapping));
+        assertFalse(LdapLoginServiceImpl.matchesMapping(loginMapping + "/users", loginMapping + "/login"));
     }
 }

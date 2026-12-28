@@ -1,6 +1,5 @@
 package com.xiaojukeji.know.streaming.km.account.common.bizenum;
 
-import com.didiglobal.logi.security.extend.LoginExtendBeanTool;
 import lombok.Getter;
 
 @Getter
@@ -12,9 +11,9 @@ public enum LoginServiceNameEnum {
     ;
 
     /**
-     * @see LoginExtendBeanTool.DEFAULT_BEAN_NAME
+     * Default implementation shipped by KnowStreaming.
      */
-    public static final String DEFAULT_LOGIN_NAME = "logiSecurityDefaultLoginExtendImpl";
+    public static final String DEFAULT_LOGIN_NAME = "plainLoginExtendImpl";
 
     public static final String LDAP_LOGIN_NAME = "ksLdapLoginService";
 

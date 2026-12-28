@@ -42,9 +42,6 @@ const EditUserDrawer = forwardRef((props, ref) => {
       if (!formData.pw) {
         delete formData.pw;
       }
-      // 密码加密
-      // formData.pw = Utils.encryptAES(formData.pw, systemCipherKey);
-
       const requestPromise =
         type === UserOperate.Add
           ? request(api.addUser, {
