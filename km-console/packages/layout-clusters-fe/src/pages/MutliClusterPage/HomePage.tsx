@@ -10,6 +10,7 @@ import AccessCluster from './AccessClusterConfig';
 import CustomCheckGroup from './CustomCheckGroup';
 import { ClustersPermissionMap } from '../CommonConfig';
 import './index.less';
+import { compareKafkaVersions } from '@src/constants/common';
 
 const CheckboxGroup = Checkbox.Group;
 const { Option } = Select;
@@ -141,7 +142,7 @@ const MultiClusterPage = () => {
   // 获取 kafka 全部版本
   const getSupportKafkaVersion = () => {
     Utils.request(API.supportKafkaVersion).then((res) => {
-      setKafkaVersions(Object.keys(res || {}));
+      setKafkaVersions(Object.keys(res || {}).sort((left, right) => compareKafkaVersions(right, left)));
     });
   };
 
@@ -191,7 +192,7 @@ const MultiClusterPage = () => {
       if (!Array.isArray(versions)) {
         versions = [];
       }
-      setExistKafkaVersion(versions.sort().reverse() || []);
+      setExistKafkaVersion(versions.sort((left, right) => compareKafkaVersions(right, left)) || []);
     });
   };
 

@@ -31,6 +31,54 @@ export const timeFormat = 'YYYY-MM-DD HH:mm:ss';
 
 export const dateFormat = 'YYYY-MM-DD';
 
+export const RAFT_RUN_STATE = 2;
+export const METADATA_MODE_ZOOKEEPER = 'ZOOKEEPER';
+export const METADATA_MODE_KRAFT = 'KRAFT';
+
+/** Resolve the explicit mode first, then preserve the legacy runState signal. */
+export const resolveMetadataMode = (clusterInfo: any = '') => {
+  const explicitMode = String(clusterInfo?.metadataMode || '').toUpperCase();
+  if (explicitMode === METADATA_MODE_ZOOKEEPER || explicitMode === METADATA_MODE_KRAFT) {
+    return explicitMode;
+  }
+  if (clusterInfo?.runState === RAFT_RUN_STATE) {
+    return METADATA_MODE_KRAFT;
+  }
+  return METADATA_MODE_ZOOKEEPER;
+};
+
+export const isKRaftCluster = (clusterInfo: any = '') => resolveMetadataMode(clusterInfo) === METADATA_MODE_KRAFT;
+
+/**
+ * Compare Kafka versions by their numeric components.
+ *
+ * Kafka versions contain both three/four component releases and the
+ * KnowStreaming suffix form such as 2.5.0-d-300. Extracting numeric
+ * components keeps 0.10.x ordered after 0.9.x and before 1.x without
+ * introducing a dependency on a semver package in the console bundle.
+ */
+export const compareKafkaVersions = (left: string, right: string): number => {
+  const leftParts =
+    String(left || '')
+      .match(/\d+/g)
+      ?.map(Number) || [];
+  const rightParts =
+    String(right || '')
+      .match(/\d+/g)
+      ?.map(Number) || [];
+  const length = Math.max(leftParts.length, rightParts.length);
+
+  for (let index = 0; index < length; index += 1) {
+    const leftPart = leftParts[index] || 0;
+    const rightPart = rightParts[index] || 0;
+    if (leftPart !== rightPart) {
+      return leftPart - rightPart;
+    }
+  }
+
+  return String(left || '').localeCompare(String(right || ''));
+};
+
 export const SMALL_DRAWER_WIDTH = 480;
 export const MIDDLE_DRAWER_WIDTH = 728;
 export const LARGE_DRAWER_WIDTH = 1080;

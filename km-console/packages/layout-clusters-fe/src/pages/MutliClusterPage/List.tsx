@@ -12,6 +12,7 @@ import { useIntl } from 'react-intl';
 import api, { MetricType } from '@src/api';
 import { ClustersPermissionMap } from '../CommonConfig';
 import { getDataUnit } from '@src/constants/chartConfig';
+import { isKRaftCluster } from '@src/constants/common';
 import SmallChart from '@src/components/SmallChart';
 import HealthState, { HealthStateEnum } from '@src/components/HealthState';
 import { SearchParams } from './HomePage';
@@ -248,7 +249,7 @@ const ClusterList = (props: { searchParams: SearchParams; showAccessCluster: any
       metricPoints.push(line);
     });
 
-    const runState = itemData.runState;
+    const kraftMode = isKRaftCluster(itemData);
     const {
       Brokers: brokers,
       Zookeepers: zks,
@@ -337,8 +338,8 @@ const ClusterList = (props: { searchParams: SearchParams; showAccessCluster: any
                   </div>
                   <div className="indicator-left-item-value">{brokers}</div>
                 </div>
-                {/* 2: raft 模式 无zk */}
-                {runState !== ClusterRunState.Raft && (
+                {/* KRaft clusters do not expose ZooKeeper metrics. */}
+                {!kraftMode && (
                   <div className="indicator-left-item">
                     <div className="indicator-left-item-title">
                       <span

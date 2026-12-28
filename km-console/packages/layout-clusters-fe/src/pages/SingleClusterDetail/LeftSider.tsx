@@ -10,11 +10,12 @@ import { Link, useHistory, useParams } from 'react-router-dom';
 import { renderToolTipValue } from './config';
 import { ClustersPermissionMap } from '../CommonConfig';
 import HealthState, { getHealthStateDesc, getHealthStateEmoji } from '@src/components/HealthState';
+import { compareKafkaVersions } from '@src/constants/common';
 
 const LeftSider = () => {
   const [global] = AppContainer.useGlobalValue();
   const history = useHistory();
-  const [kafkaVersion, setKafkaVersion] = useState({});
+  const [kafkaVersion, setKafkaVersion] = useState<Record<string, any>>({});
   const [clusterInfo, setClusterInfo] = useState({} as any);
   const [loading, setLoading] = React.useState(false);
   const [clusterMetrics, setClusterMetrics] = useState({} as any);
@@ -27,7 +28,8 @@ const LeftSider = () => {
 
   const getSupportKafkaVersion = () => {
     Utils.request(API.supportKafkaVersion).then((res) => {
-      setKafkaVersion(res || {});
+      const versions = Object.keys(res || {}).sort((left, right) => compareKafkaVersions(right, left));
+      setKafkaVersion(versions.reduce((result, version) => ({ ...result, [version]: res[version] }), {}));
     });
   };
 

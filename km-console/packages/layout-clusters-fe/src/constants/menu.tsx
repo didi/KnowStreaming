@@ -1,10 +1,16 @@
 import React from 'react';
 import { ClustersPermissionMap } from '@src/pages/CommonConfig';
-import { ClusterRunState } from '@src/pages/MutliClusterPage/List';
+import { isKRaftCluster } from './common';
 const pkgJson = require('../../package');
 export const systemKey = pkgJson.ident;
 
-export const leftMenus = (clusterId?: string, clusterRunState?: number) => ({
+type ClusterMenuMetadata = number | { metadataMode?: string; zookeeper?: string; runState?: number };
+
+export const leftMenus = (clusterId?: string, clusterMetadata?: ClusterMenuMetadata) => {
+  const hasClusterMetadata = clusterMetadata !== undefined;
+  const clusterInfo = typeof clusterMetadata === 'number' ? { runState: clusterMetadata } : clusterMetadata || {};
+
+  return {
   name: `${systemKey}`,
   icon: 'icon-jiqun',
   path: `cluster/${clusterId}`,
@@ -53,7 +59,7 @@ export const leftMenus = (clusterId?: string, clusterRunState?: number) => ({
         },
       ],
     },
-    clusterRunState && clusterRunState !== ClusterRunState.Raft
+    hasClusterMetadata && !isKRaftCluster(clusterInfo)
       ? {
           name: (intl: any) => {
             return <span>{intl.formatMessage({ id: 'menu.cluster.zookeeper' })}</span>;
@@ -207,7 +213,8 @@ export const leftMenus = (clusterId?: string, clusterRunState?: number) => ({
     //   icon: 'icon-wodegongzuotai',
     // },
   ].filter((m) => m),
-});
+  };
+};
 
 // key值需要与locale zh 中key值一致
 export const permissionPoints = {
