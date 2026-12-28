@@ -37,7 +37,7 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
                 .withFixedExposedPort(HOST_PORT, BROKER_PORT)
                 .withEnv("KAFKA_NODE_ID", "1")
                 .withEnv("KAFKA_PROCESS_ROLES", "broker,controller")
-                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093")
+                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://:9092,CONTROLLER://:9093")
                 .withEnv("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://localhost:" + HOST_PORT)
                 .withEnv("KAFKA_CONTROLLER_QUORUM_VOTERS", "1@localhost:9093")
                 .withEnv("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
