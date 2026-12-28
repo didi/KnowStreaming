@@ -19,6 +19,7 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
     public static final int VIEW_CLUSTER_PERMISSION = 2000;
     public static final int CREATE_ACL_PERMISSION = 2036;
     public static final int DELETE_ACL_PERMISSION = 2038;
+    public static final int VIEW_KAFKA_USER_PASSWORD_PERMISSION = 2052;
 
     private static final ILog LOGGER = LogFactory.getLog(ClusterPermissionInterceptor.class);
 
@@ -58,6 +59,9 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
         }
         if ("GET".equalsIgnoreCase(method) && requestUri.endsWith("/utils/zookeeper-data")) {
             return VIEW_CLUSTER_PERMISSION;
+        }
+        if ("GET".equalsIgnoreCase(method) && requestUri.endsWith("/kafka-users/token")) {
+            return VIEW_KAFKA_USER_PASSWORD_PERMISSION;
         }
         if (requestUri.endsWith("/physical-clusters")) {
             if ("POST".equalsIgnoreCase(method)) {
