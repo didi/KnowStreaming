@@ -1,5 +1,8 @@
 name: KnowStreaming Build
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ "*" ]
@@ -83,3 +86,14 @@ jobs:
         name: KnowStreaming-${{ env.VERSION }}.tar.gz
         path: km-dist/target/KnowStreaming-${{ env.VERSION }}.tar.gz
         if-no-files-found: error
+
+    - name: Publish beta Release assets
+      if: ${{ success() && github.ref == 'refs/heads/beta/kafka-44-compatibility' && env.VERSION == '3.5.0-beta.1' }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        package="km-dist/target/KnowStreaming-${VERSION}.tar.gz"
+        sha256sum "$package" > SHA256SUMS
+        cat SHA256SUMS
+        gh release upload "v${VERSION}" "$package" SHA256SUMS --clobber
