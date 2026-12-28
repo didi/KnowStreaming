@@ -1,3 +1,20 @@
+## v3.4.4
+
+**安全修复**
+
+- 修复 Trick Login 仅凭客户端请求头即可绕过正常认证的问题。该入口默认关闭，显式开启时只接受回环地址请求。
+- 移除 Zookeeper 查询 GET 接口中的删除分支，`utils/zookeeper-data` 仅支持 `ls` 和 `get` 只读操作。
+- 收紧 Actuator 暴露范围，仅保留 `health` 和 `prometheus`，并隐藏健康端点详细信息，同步更新 Docker 与 Helm 分发配置。
+- 为 ACL 批量创建和删除接口补充服务端权限点校验。
+- 修复 LDAP 用户名拼接搜索过滤器导致的 LDAP Filter 注入，改用参数化过滤器并校验属性名配置。
+
+**验证**
+
+- 新增 Trick Login、Zookeeper 命令、Actuator 配置、ACL 权限和 LDAP 过滤器回归测试。
+- GitHub Actions `KnowStreaming Build` 在 JDK 11 下通过，PR [#1272](https://github.com/didi/KnowStreaming/pull/1272) 已合并。
+
+---
+
 ## v3.4.3
 
 **安全修复**
