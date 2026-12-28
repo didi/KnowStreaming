@@ -53,7 +53,7 @@ public class PlainLoginServiceImpl implements LoginExtend {
                                    HttpServletRequest request,
                                    HttpServletResponse response) throws LogiSecurityException {
         if (requireHttps && !request.isSecure()) {
-            response.setStatus(HttpServletResponse.SC_UPGRADE_REQUIRED);
+            response.setStatus(426);
             throw new LogiSecurityException(ResultCode.USER_CREDENTIALS_ERROR);
         }
         User user = userService.getUserByUserName(loginDTO.getUserName());
