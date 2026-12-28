@@ -48,6 +48,14 @@ jobs:
         -Dtest=ClusterMetadataModeTest,KafkaKRaftReadOnlyProbeTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
+    - name: Run real Kafka KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:4.0.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
     - name: Build With Maven
       run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
 
