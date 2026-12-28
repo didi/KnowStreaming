@@ -48,7 +48,7 @@ jobs:
     - name: Run Kafka compatibility tests on JDK 17
       run: >-
         mvn -pl km-rest -am
-        -Dtest=ClusterMetadataModeTest,KafkaKRaftReadOnlyProbeTest
+        -Dtest=ClusterMetadataModeTest,ClusterMetadataModeCompatibilityTest,ClusterValidateMetadataModeTest,KafkaVersionCompatibilityContractTest,KafkaKRaftReadOnlyProbeTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
     - name: Configure Docker Java API for Testcontainers
@@ -88,7 +88,7 @@ jobs:
         if-no-files-found: error
 
     - name: Publish beta Release assets
-      if: ${{ success() && github.ref == 'refs/heads/beta/kafka-44-compatibility' && env.VERSION == '3.5.0-beta.1' }}
+      if: ${{ success() && github.ref == 'refs/heads/beta/kafka-44-compatibility' && env.VERSION == '4.0.0-beta.1' }}
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
