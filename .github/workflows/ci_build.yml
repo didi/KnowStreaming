@@ -94,6 +94,6 @@ jobs:
       run: |
         set -euo pipefail
         package="km-dist/target/KnowStreaming-${VERSION}.tar.gz"
-        sha256sum "$package" > SHA256SUMS
+        printf '%s  %s\n' "$(sha256sum "$package" | awk '{print $1}')" "$(basename "$package")" > SHA256SUMS
         cat SHA256SUMS
         gh release upload "v${VERSION}" "$package" SHA256SUMS --clobber
