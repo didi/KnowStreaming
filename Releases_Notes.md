@@ -6,7 +6,7 @@
 - 集群模型显式保存 `metadataMode`。ZooKeeper 与 KRaft 接入路径分开校验，KRaft 只使用公开 `AdminClient` 读取集群元数据，避免访问不存在的 `zookeeper.connect` 配置。
 - 服务端拒绝 Kafka 2.8.0 以下使用 KRaft，拒绝 Kafka 4.0.0 及以上使用 ZooKeeper。旧记录继续按 `metadataMode`、`runState` 和 ZooKeeper 地址回退识别。
 - Web 接入表单支持显式选择 ZooKeeper 或 KRaft。KRaft 模式隐藏并清空 ZooKeeper 字段，集群列表、菜单和路由使用显式模式并兼容旧 `runState` 数据，版本排序改为数值比较。
-- 保留 Kafka 3.9.0 和 4.4.0 KRaft 真实容器集成测试。0.10.x 到 3.6.x 的旧 ZooKeeper 真实矩阵需要独立 Java 8 Docker runner 和固定镜像摘要，当前 beta 不把版本契约测试表述为全部旧 broker 已运行验证。
+- 保留 Kafka 3.9.0 和 4.4.0 KRaft 真实容器集成测试。0.10.x 到 3.8.x 的旧 broker 真实矩阵需要独立 Java 8 Docker runner 和固定镜像摘要，当前 beta 不把版本契约测试表述为全部 broker 已运行验证。
 
 **验证**
 
