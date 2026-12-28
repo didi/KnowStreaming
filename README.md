@@ -3,12 +3,12 @@
 <img src="https://user-images.githubusercontent.com/71620349/185368586-aed82d30-1534-453d-86ff-ecfa9d0f35bd.png" width = "256"  div align=center />
 
 </p>
-
+<!--
 <p align="center">
     <a href="https://github.com/didi/KnowStreaming/releases">下载地址</a> | 
     <a href="https://doc.knowstreaming.com/product">文档资源</a> 
 </p>
-
+-->
 <p align="center">
 <!--最近一次提交时间-->
 <a href="https://img.shields.io/github/last-commit/didi/KnowStreaming">
