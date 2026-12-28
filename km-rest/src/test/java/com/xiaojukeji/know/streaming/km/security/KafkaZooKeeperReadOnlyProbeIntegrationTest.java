@@ -3,7 +3,6 @@ package com.xiaojukeji.know.streaming.km.security;
 import org.apache.kafka.clients.admin.AdminClient;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.ListTopicsOptions;
-import org.apache.zookeeper.KeeperException;
 import org.apache.zookeeper.ZooKeeper;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.FixedHostPortGenericContainer;
@@ -83,7 +82,7 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
     private static FixedHostPortGenericContainer<?> createKafkaContainer(Network network,
                                                                            String image,
                                                                            String cpVersion) {
-        FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(DockerImageName.parse(image))
+        FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(image)
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
                 .withFixedExposedPort(HOST_BROKER_PORT, BROKER_PORT)
