@@ -70,30 +70,101 @@ jobs:
         -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
-    - name: Build With Maven
-      run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
+  legacy-zookeeper-compatibility:
+    name: Kafka ${{ matrix.kafka_version }} ZooKeeper compatibility
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        kafka_version:
+          - 0.10.0.x
+          - 0.10.1.x
+          - 0.10.2.x
+          - 0.11.x
+          - 1.0.x
+          - 1.1.x
+          - 2.0.x
+          - 2.1.x
+          - 2.2.x
+          - 2.3.x
+          - 2.4.x
+          - 2.5.x
+          - 2.6.x
+          - 2.7.x
+          - 2.8.x
+          - 3.0.x
+          - 3.1.x
+          - 3.2.x
+          - 3.3.x
+          - 3.4.x
+          - 3.5.x
+          - 3.6.x
+          - 3.7.x
+          - 3.8.x
+    steps:
+      - uses: actions/checkout@v3
 
-    - name: Get KnowStreaming Version
-      if: ${{ success() }}
-      run: |
-        version=`mvn -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive exec:exec -q`
-        echo "VERSION=${version}" >> $GITHUB_ENV
+      - name: Set up JDK 8
+        uses: actions/setup-java@v3
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+          cache: maven
 
-    - name: Upload Binary Package
-      if: ${{ success() }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: KnowStreaming-${{ env.VERSION }}.tar.gz
-        path: km-dist/target/KnowStreaming-${{ env.VERSION }}.tar.gz
-        if-no-files-found: error
+      - name: Resolve pinned image pair
+        id: matrix
+        run: |
+          set -euo pipefail
+          row="$(jq -c --arg version '${{ matrix.kafka_version }}' '.[] | select(.kafkaVersion == $version)' tests/kafka-zookeeper-matrix.json)"
+          test -n "$row"
+          echo "cp_version=$(jq -r '.cpVersion' <<<"$row")" >> "$GITHUB_OUTPUT"
+          echo "kafka_image=$(jq -r '.kafkaImage' <<<"$row")" >> "$GITHUB_OUTPUT"
+          echo "zookeeper_image=$(jq -r '.zookeeperImage' <<<"$row")" >> "$GITHUB_OUTPUT"
 
-    - name: Publish beta Release assets
-      if: ${{ success() && github.ref == 'refs/heads/beta/kafka-44-compatibility' && env.VERSION == '4.0.0-beta.1' }}
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        set -euo pipefail
-        package="km-dist/target/KnowStreaming-${VERSION}.tar.gz"
-        printf '%s  %s\n' "$(sha256sum "$package" | awk '{print $1}')" "$(basename "$package")" > SHA256SUMS
-        cat SHA256SUMS
-        gh release upload "v${VERSION}" "$package" SHA256SUMS --clobber
+      - name: Run real ZooKeeper integration test
+        run: >-
+          mvn -pl km-rest -am
+          -Dtest=KafkaZooKeeperReadOnlyProbeIntegrationTest
+          -Dlegacy.kafka.version='${{ matrix.kafka_version }}'
+          -Dlegacy.cp.version='${{ steps.matrix.outputs.cp_version }}'
+          -Dlegacy.kafka.image='${{ steps.matrix.outputs.kafka_image }}'
+          -Dlegacy.zookeeper.image='${{ steps.matrix.outputs.zookeeper_image }}'
+          -Dsurefire.failIfNoSpecifiedTests=false test
+
+      - name: Upload legacy test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-zk-${{ matrix.kafka_version }}-surefire
+          path: km-rest/target/surefire-reports/**
+          if-no-files-found: warn
+
+  publish-beta:
+    name: Publish beta Release assets
+    if: ${{ github.ref == 'refs/heads/beta/kafka-44-compatibility' && needs.build.result == 'success' && needs.legacy-zookeeper-compatibility.result == 'success' }}
+    needs:
+      - build
+      - legacy-zookeeper-compatibility
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download Binary Package
+        uses: actions/download-artifact@v4
+        with:
+          name: KnowStreaming-4.0.0-beta.1.tar.gz
+          path: km-dist/target
+
+      - name: Publish beta Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 4.0.0-beta.1
+        run: |
+          set -euo pipefail
+          package="km-dist/target/KnowStreaming-${VERSION}.tar.gz"
+          test -f "$package"
+          printf '%s  %s\n' "$(sha256sum "$package" | awk '{print $1}')" "$(basename "$package")" > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "v${VERSION}" "$package" SHA256SUMS --clobber
