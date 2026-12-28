@@ -42,6 +42,6 @@ public class CustomGlobalExceptionHandler {
     public Result<Void> handleException(Exception e) {
         LOGGER.error("method=handleException||errMsg=exception", e);
 
-        return Result.buildFromRSAndMsg(ResultStatus.FAIL, e.getMessage());
+        return Result.buildFromRSAndMsg(ResultStatus.FAIL, "服务内部异常");
     }
 }

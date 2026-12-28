@@ -14,4 +14,16 @@ class UtilsControllerSecurityTest {
         assertFalse(UtilsController.isReadOnlyZookeeperCommand("delete"));
         assertFalse(UtilsController.isReadOnlyZookeeperCommand(null));
     }
+
+    @Test
+    void zookeeperDataEndpointOnlyAllowsKafkaMetadataPaths() {
+        assertTrue(UtilsController.isSafeZookeeperPath("/brokers/ids"));
+        assertTrue(UtilsController.isSafeZookeeperPath("/config/topics/orders.v1"));
+        assertFalse(UtilsController.isSafeZookeeperPath("/"));
+        assertFalse(UtilsController.isSafeZookeeperPath("/zookeeper/quota"));
+        assertFalse(UtilsController.isSafeZookeeperPath("/brokers/../zookeeper"));
+        assertFalse(UtilsController.isSafeZookeeperPath("/brokers//ids"));
+        assertFalse(UtilsController.isSafeZookeeperPath("brokers/ids"));
+        assertFalse(UtilsController.isSafeZookeeperPath(null));
+    }
 }

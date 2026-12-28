@@ -9,15 +9,15 @@ public interface KafkaUserManager {
     /**
      * 新增KafkaUser
      */
-    Result<Void> createKafkaUserWithTokenEncrypted(ClusterKafkaUserTokenDTO dto, String operator);
+    Result<Void> createKafkaUserWithToken(ClusterKafkaUserTokenDTO dto, String operator);
 
     /**
      * 修改KafkaUser
      */
-    Result<Void> modifyKafkaUserWithTokenEncrypted(ClusterKafkaUserTokenDTO dto, String operator);
+    Result<Void> modifyKafkaUserWithToken(ClusterKafkaUserTokenDTO dto, String operator);
 
     /**
      * 查看密码
      */
-    Result<KafkaUserTokenVO> getKafkaUserTokenWithEncrypt(Long clusterPhyId, String kafkaUser);
+    Result<KafkaUserTokenVO> getKafkaUserToken(Long clusterPhyId, String kafkaUser);
 }

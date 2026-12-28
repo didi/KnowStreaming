@@ -2,13 +2,13 @@ package com.xiaojukeji.know.streaming.km.rest.interceptor;
 
 import com.didiglobal.logi.log.ILog;
 import com.didiglobal.logi.log.LogFactory;
-import com.didiglobal.logi.security.util.HttpRequestUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 /** Enforces the cluster permission points for network-initiating endpoints. */
 @Component
@@ -16,8 +16,10 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
     public static final int ADD_CLUSTER_PERMISSION = 1597;
     public static final int DELETE_CLUSTER_PERMISSION = 1599;
     public static final int MODIFY_CLUSTER_PERMISSION = 1601;
+    public static final int VIEW_CLUSTER_PERMISSION = 2000;
     public static final int CREATE_ACL_PERMISSION = 2036;
     public static final int DELETE_ACL_PERMISSION = 2038;
+    public static final int VIEW_KAFKA_USER_PASSWORD_PERMISSION = 2052;
 
     private static final ILog LOGGER = LogFactory.getLog(ClusterPermissionInterceptor.class);
 
@@ -31,7 +33,7 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        String operator = HttpRequestUtil.getOperator(request);
+        String operator = getSessionUserName(request);
         if (clusterPermissionService.hasPermission(operator, permissionId)) {
             return true;
         }
@@ -42,12 +44,24 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
         return false;
     }
 
+    private String getSessionUserName(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object userName = session == null ? null : session.getAttribute("X-SSO-USER");
+        return userName instanceof String ? (String) userName : null;
+    }
+
     public Integer requiredPermission(String method, String requestUri) {
         if (method == null || requestUri == null) {
             return null;
         }
         if ("POST".equalsIgnoreCase(method) && requestUri.endsWith("/utils/kafka-validator")) {
             return ADD_CLUSTER_PERMISSION;
+        }
+        if ("GET".equalsIgnoreCase(method) && requestUri.endsWith("/utils/zookeeper-data")) {
+            return VIEW_CLUSTER_PERMISSION;
+        }
+        if ("GET".equalsIgnoreCase(method) && requestUri.matches(".*/kafka-users/[^/]+/token")) {
+            return VIEW_KAFKA_USER_PASSWORD_PERMISSION;
         }
         if (requestUri.endsWith("/physical-clusters")) {
             if ("POST".equalsIgnoreCase(method)) {

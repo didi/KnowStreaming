@@ -3,6 +3,7 @@ package com.xiaojukeji.know.streaming.km.common.bean.dto.kafkauser;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.ToString;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -16,6 +17,7 @@ import javax.validation.constraints.NotNull;
 public class ClusterKafkaUserTokenDTO extends ClusterKafkaUserDTO {
     @NotBlank(message = "token不允许为空串")
     @ApiModelProperty(value = "密码", example = "12313224cerce32r344rC")
+    @ToString.Exclude
     private String token;
 
     @NotNull(message = "authType不允许为空")

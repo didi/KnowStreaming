@@ -18,7 +18,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * @author zengqiao
@@ -29,6 +33,15 @@ import java.util.Properties;
 @RequestMapping(ApiPrefix.API_V3_PREFIX)
 public class UtilsController {
     private static final Logger log = LoggerFactory.getLogger(UtilsController.class);
+
+    /** Kafka's ZooKeeper namespace roots exposed by this read-only utility. */
+    private static final Set<String> SAFE_ZOOKEEPER_ROOTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "admin", "brokers", "cluster", "config", "consumers", "controller",
+            "controller_epoch", "delegation_token", "feature", "isr_change_notification",
+            "kafka-acl", "leader_epoch", "latest_producer_id_block", "log_dir_event_notification",
+            "security"
+    )));
+    private static final int MAX_ZOOKEEPER_PATH_LENGTH = 512;
 
     @Autowired
     private KafkaAdminZKClient kafkaAdminZKClient;
@@ -61,6 +74,9 @@ public class UtilsController {
         if (!isReadOnlyZookeeperCommand(cmd)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "cmd only support ls and get");
         }
+        if (!isSafeZookeeperPath(path)) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "invalid zookeeper path");
+        }
 
         KafkaZkClient kafkaZkClient = kafkaAdminZKClient.getClient(clusterPhyId);
         if (kafkaZkClient == null) {
@@ -80,14 +96,39 @@ public class UtilsController {
             Thread.currentThread().interrupt();
 
             log.error("method=getZKData||clusterPhyId={}||cmd={}||path={}||errMsg=read failed.", clusterPhyId, cmd, path, ie);
-            return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, ie.getMessage());
+            return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, "zookeeper read failed");
         } catch (Exception e) {
             log.error("method=getZKData||clusterPhyId={}||cmd={}||path={}||errMsg=read failed.", clusterPhyId, cmd, path, e);
-            return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, e.getMessage());
+            return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, "zookeeper read failed");
         }
     }
 
     static boolean isReadOnlyZookeeperCommand(String cmd) {
         return "ls".equals(cmd) || "get".equals(cmd);
+    }
+
+    static boolean isSafeZookeeperPath(String path) {
+        if (path == null || path.length() == 0 || path.length() > MAX_ZOOKEEPER_PATH_LENGTH
+                || !path.startsWith("/") || path.indexOf('\0') >= 0
+                || path.indexOf('\r') >= 0 || path.indexOf('\n') >= 0
+                || path.indexOf('\\') >= 0) {
+            return false;
+        }
+
+        String[] segments = path.substring(1).split("/", -1);
+        if (segments.length == 0 || segments[0].isEmpty() || !SAFE_ZOOKEEPER_ROOTS.contains(segments[0])) {
+            return false;
+        }
+        for (String segment : segments) {
+            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) {
+                return false;
+            }
+            for (int i = 0; i < segment.length(); i++) {
+                if (Character.isISOControl(segment.charAt(i))) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

@@ -29,6 +29,12 @@ jobs:
       with:
         node-version: '12.22.12'
 
+    - name: Run security regression tests on JDK 11
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=ClusterPermissionInterceptorTest,ClusterPermissionServiceTest,UtilsControllerSecurityTest,SwaggerConfigSecurityTest,CustomGlobalExceptionHandlerTest,SensitiveCredentialLoggingTest,BrowserSecretRemovalTest,LoginTransportSecurityTest,LdapLoginSecurityTest,LdapFilterSecurityTest,TrickLoginSecurityTest,ManagementExposureSecurityTest,CommonUtilsSecurityTest,KafkaClientPropertiesSanitizerTest,CookieSecurityUtilTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
     - name: Build With Maven
       run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
 

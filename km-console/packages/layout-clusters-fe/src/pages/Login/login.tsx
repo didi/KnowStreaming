@@ -4,7 +4,6 @@ import message from '@src/components/Message';
 import { FormMap } from './config';
 import Api from '../../api';
 import { useHistory } from 'react-router-dom';
-import { systemCipherKey } from '@src/constants/common';
 
 export enum FormItemType {
   input = 'input',
@@ -43,7 +42,7 @@ export const LoginForm: React.FC<any> = (props) => {
   const handleSubmit = async ({ userName, pw }: { userName: string; pw: string }) => {
     Utils.post(Api.login, {
       userName,
-      pw: Utils.encryptAES(pw, systemCipherKey),
+      pw,
     }).then((res) => {
       message.success('登录成功');
       localStorage.setItem('userInfo', JSON.stringify(res));

@@ -13,7 +13,6 @@ import com.xiaojukeji.know.streaming.km.common.bean.po.KafkaUserPO;
 import com.xiaojukeji.know.streaming.km.common.bean.vo.kafkauser.KafkaUserTokenVO;
 import com.xiaojukeji.know.streaming.km.common.converter.KafkaUserVOConverter;
 import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterAuthTypeEnum;
-import com.xiaojukeji.know.streaming.km.common.utils.AESUtils;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import com.xiaojukeji.know.streaming.km.core.service.kafkauser.KafkaUserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,49 +26,39 @@ public class KafkaUserManagerImpl implements KafkaUserManager {
     private KafkaUserService kafkaUserService;
 
     @Override
-    public Result<Void> createKafkaUserWithTokenEncrypted(ClusterKafkaUserTokenDTO dto, String operator) {
+    public Result<Void> createKafkaUserWithToken(ClusterKafkaUserTokenDTO dto, String operator) {
         if (!ClusterAuthTypeEnum.isScram(dto.getAuthType())) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "不支持该认证方式");
         }
-
-        String rawToken = AESUtils.decrypt(dto.getToken());
-        if (rawToken == null) {
-            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KafkaUser密钥解密失败");
+        if (ValidateUtils.isBlank(dto.getToken())) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KafkaUser密钥不能为空");
         }
 
-        return kafkaUserService.createKafkaUser(new KafkaUserReplaceParam(dto.getClusterId(), dto.getKafkaUser(), rawToken), operator);
+        return kafkaUserService.createKafkaUser(new KafkaUserReplaceParam(dto.getClusterId(), dto.getKafkaUser(), dto.getToken()), operator);
     }
 
     @Override
-    public Result<Void> modifyKafkaUserWithTokenEncrypted(ClusterKafkaUserTokenDTO dto, String operator) {
+    public Result<Void> modifyKafkaUserWithToken(ClusterKafkaUserTokenDTO dto, String operator) {
         if (!ClusterAuthTypeEnum.isScram(dto.getAuthType())) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "不支持该认证方式");
         }
-
-        String rawToken = AESUtils.decrypt(dto.getToken());
-        if (rawToken == null) {
-            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KafkaUser密钥解密失败");
+        if (ValidateUtils.isBlank(dto.getToken())) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KafkaUser密钥不能为空");
         }
 
-        return kafkaUserService.modifyKafkaUser(new KafkaUserReplaceParam(dto.getClusterId(), dto.getKafkaUser(), rawToken), operator);
+        return kafkaUserService.modifyKafkaUser(new KafkaUserReplaceParam(dto.getClusterId(), dto.getKafkaUser(), dto.getToken()), operator);
     }
 
     @Override
-    public Result<KafkaUserTokenVO> getKafkaUserTokenWithEncrypt(Long clusterPhyId, String kafkaUser) {
-        Result<KafkaUserTokenVO> voResult = this.getKafkaUserToken(clusterPhyId, kafkaUser);
-        if (voResult.failed() || ValidateUtils.isNull(voResult.getData().getToken())) {
-            // 获取失败 或 无密钥信息，则直接返回
-            return voResult;
-        }
-
-        // 对Token进行加密
-        voResult.getData().setToken(AESUtils.encrypt(voResult.getData().getToken()));
-        return voResult;
+    public Result<KafkaUserTokenVO> getKafkaUserToken(Long clusterPhyId, String kafkaUser) {
+        // The API is protected by HTTPS. Returning a browser-decryptable value
+        // would reintroduce a shared client-side secret.
+        return this.loadKafkaUserToken(clusterPhyId, kafkaUser);
     }
 
     /**************************************************** private method ****************************************************/
 
-    private Result<KafkaUserTokenVO> getKafkaUserToken(Long clusterPhyId, String kafkaUser) {
+    private Result<KafkaUserTokenVO> loadKafkaUserToken(Long clusterPhyId, String kafkaUser) {
         Result<KafkaUser> kafkaUserResult = kafkaUserService.getKafkaUserFromKafka(clusterPhyId, kafkaUser);
         if (kafkaUserResult.failed()) {
             return Result.buildFromIgnoreData(kafkaUserResult);

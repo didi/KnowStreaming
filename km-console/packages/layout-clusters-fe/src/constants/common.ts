@@ -23,8 +23,6 @@ export const cellStyle = {
   maxWidth: 150,
 };
 
-export const systemCipherKey = 'Szjx2022@666666$';
-
 export const oneDayMillims = 24 * 60 * 60 * 1000;
 
 export const classNamePrefix = 'bdp';

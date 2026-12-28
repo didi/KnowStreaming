@@ -56,7 +56,6 @@ export const defaultPagination = {
   pageSizeOptions: ['10', '20', '50', '100'],
 };
 
-const AES_KEY = 'KnowStreamingKM$';
 const initialShowPassword = '********';
 
 const AUTH_TYPES = [
@@ -93,9 +92,6 @@ const PasswordContent = (props: { clusterId: string; name: string }) => {
         Utils.request(api.getKafkaUserToken(clusterId, name)).then(
           (res: any) => {
             let token = res.token || '';
-            if (res?.decrypt) {
-              token = Utils.decryptAES(token, AES_KEY);
-            }
             setPw(token);
             setLoading(false);
           },
@@ -141,8 +137,6 @@ const EditKafkaUser = forwardRef((_, ref) => {
   // 提交表单
   const onSubmit = () => {
     form.validateFields().then((formData) => {
-      // 对密码进行加密
-      formData.token = Utils.encryptAES(formData.token, AES_KEY);
       // 注意：目前 authType 字段固定传 SCRAM 认证方式的值，之后如果开通了多认证方式，这里需要做更改
       formData.authType = 1300;
       setConfirmLoading(true);
