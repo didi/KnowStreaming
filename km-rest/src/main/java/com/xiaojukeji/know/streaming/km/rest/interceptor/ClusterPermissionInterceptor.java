@@ -60,7 +60,7 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
         if ("GET".equalsIgnoreCase(method) && requestUri.endsWith("/utils/zookeeper-data")) {
             return VIEW_CLUSTER_PERMISSION;
         }
-        if ("GET".equalsIgnoreCase(method) && requestUri.endsWith("/kafka-users/token")) {
+        if ("GET".equalsIgnoreCase(method) && requestUri.matches(".*/kafka-users/[^/]+/token")) {
             return VIEW_KAFKA_USER_PASSWORD_PERMISSION;
         }
         if (requestUri.endsWith("/physical-clusters")) {

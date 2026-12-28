@@ -15,6 +15,8 @@ class ClusterPermissionInterceptorTest {
         assertEquals(2000, interceptor.requiredPermission("GET", "/ks-km/api/v3/utils/zookeeper-data"));
         assertEquals(2052, interceptor.requiredPermission("GET",
                 "/ks-km/api/v3/clusters/1/kafka-users/app/token"));
+        assertNull(interceptor.requiredPermission("GET",
+                "/ks-km/api/v3/clusters/1/kafka-users/app/token-foo"));
         assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1601, interceptor.requiredPermission("PUT", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1599, interceptor.requiredPermission("DELETE", "/ks-km/api/v3/physical-clusters"));
