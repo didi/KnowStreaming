@@ -5,6 +5,7 @@ import com.didiglobal.logi.log.ILog;
 import com.didiglobal.logi.log.LogFactory;
 import com.didiglobal.logi.security.common.dto.oplog.OplogDTO;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.ClusterPhy;
+import com.xiaojukeji.know.streaming.km.common.bean.entity.cluster.KafkaKRaftReadOnlySnapshot;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.Result;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.ResultStatus;
 import com.xiaojukeji.know.streaming.km.common.bean.event.cluster.ClusterPhyAddedEvent;
@@ -19,12 +20,14 @@ import com.xiaojukeji.know.streaming.km.common.exception.DuplicateException;
 import com.xiaojukeji.know.streaming.km.common.exception.NotExistException;
 import com.xiaojukeji.know.streaming.km.common.exception.ParamErrorException;
 import com.xiaojukeji.know.streaming.km.common.utils.ConvertUtil;
+import com.xiaojukeji.know.streaming.km.common.utils.ClusterMetadataModeUtil;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.ClusterPhyService;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.security.ClusterOutboundPolicy;
 import com.xiaojukeji.know.streaming.km.core.service.cluster.security.KafkaClientPropertiesSanitizer;
 import com.xiaojukeji.know.streaming.km.core.service.oprecord.OpLogWrapService;
 import com.xiaojukeji.know.streaming.km.persistence.cache.LoadedClusterPhyCache;
 import com.xiaojukeji.know.streaming.km.persistence.mysql.cluster.ClusterPhyDAO;
+import com.xiaojukeji.know.streaming.km.persistence.kafka.KafkaKRaftReadOnlyProbe;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
@@ -53,6 +56,8 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
 
     @Value("${security.outbound.cluster.timeout-ms:5000}")
     private int connectionTimeoutMs;
+
+    private final KafkaKRaftReadOnlyProbe kRaftReadOnlyProbe = new KafkaKRaftReadOnlyProbe();
 
     @Override
     public String getVersionFromCacheFirst(Long clusterPhyId) {
@@ -243,9 +248,9 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
     }
 
     private String getSafeClusterDetail(ClusterPhyPO clusterPhyPO) {
-        return String.format("集群:id=%s,name=%s,bootstrapServers=%s,zookeeper=%s,kafkaVersion=%s",
+        return String.format("集群:id=%s,name=%s,bootstrapServers=%s,zookeeper=%s,kafkaVersion=%s,metadataMode=%s",
                 clusterPhyPO.getId(), clusterPhyPO.getName(), clusterPhyPO.getBootstrapServers(),
-                clusterPhyPO.getZookeeper(), clusterPhyPO.getKafkaVersion());
+                clusterPhyPO.getZookeeper(), clusterPhyPO.getKafkaVersion(), clusterPhyPO.getMetadataMode());
     }
 
     @Override
@@ -256,5 +261,23 @@ public class ClusterPhyServiceImpl implements ClusterPhyService {
         Collections.sort(versionList);
 
         return versionList;
+    }
+
+    @Override
+    public KafkaKRaftReadOnlySnapshot probeKRaftReadOnly(Long clusterPhyId) throws Exception {
+        ClusterPhy clusterPhy = this.getClusterByCluster(clusterPhyId);
+        if (clusterPhy == null) {
+            throw new NotExistException(MsgConstant.getClusterPhyNotExist(clusterPhyId));
+        }
+        if (!ClusterMetadataModeUtil.isKRaft(clusterPhy.getMetadataMode(), clusterPhy.getZookeeper(), clusterPhy.getRunState())) {
+            throw new ParamErrorException("只有KRaft模式集群支持只读元数据探针");
+        }
+
+        outboundPolicy.validateAddressList(clusterPhy.getBootstrapServers(), "bootstrapServers");
+        java.util.Properties clientProperties = ConvertUtil.str2ObjByJson(
+                clusterPhy.getClientProperties(), java.util.Properties.class);
+        java.util.Properties safeProperties = KafkaClientPropertiesSanitizer.sanitize(
+                clientProperties, clusterPhy.getBootstrapServers(), connectionTimeoutMs);
+        return kRaftReadOnlyProbe.probe(clusterPhy.getBootstrapServers(), safeProperties);
     }
 }

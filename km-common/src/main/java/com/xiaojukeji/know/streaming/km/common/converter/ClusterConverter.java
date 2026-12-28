@@ -4,8 +4,10 @@ import com.xiaojukeji.know.streaming.km.common.bean.dto.cluster.ClusterPhyAddDTO
 import com.xiaojukeji.know.streaming.km.common.bean.dto.cluster.ClusterPhyModifyDTO;
 import com.xiaojukeji.know.streaming.km.common.bean.po.cluster.ClusterPhyPO;
 import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterAuthTypeEnum;
+import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterMetadataModeEnum;
 import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterRunStateEnum;
 import com.xiaojukeji.know.streaming.km.common.utils.ConvertUtil;
+import com.xiaojukeji.know.streaming.km.common.utils.ClusterMetadataModeUtil;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import org.apache.kafka.common.config.SaslConfigs;
 
@@ -24,11 +26,10 @@ public class ClusterConverter {
         } else {
             clusterPhyPO.setZkProperties(ConvertUtil.obj2Json(dto.getZkProperties()));
         }
-        clusterPhyPO.setRunState(
-                ValidateUtils.isBlank(dto.getZookeeper())?
-                        ClusterRunStateEnum.RUN_RAFT.getRunState() :
-                        ClusterRunStateEnum.RUN_ZK.getRunState()
-        );
+        String metadataMode = ClusterMetadataModeUtil.normalize(dto.getMetadataMode(), dto.getZookeeper(), null);
+        clusterPhyPO.setMetadataMode(metadataMode);
+        clusterPhyPO.setRunState(ClusterMetadataModeEnum.KRAFT.getCode().equals(metadataMode) ?
+                ClusterRunStateEnum.RUN_RAFT.getRunState() : ClusterRunStateEnum.RUN_ZK.getRunState());
         clusterPhyPO.setAuthType(ClusterConverter.getAuthType(dto.getClientProperties()));
         return clusterPhyPO;
     }
@@ -42,11 +43,10 @@ public class ClusterConverter {
         } else {
             clusterPhyPO.setZkProperties(ConvertUtil.obj2Json(dto.getZkProperties()));
         }
-        clusterPhyPO.setRunState(
-                ValidateUtils.isBlank(dto.getZookeeper())?
-                        ClusterRunStateEnum.RUN_RAFT.getRunState() :
-                        ClusterRunStateEnum.RUN_ZK.getRunState()
-        );
+        String metadataMode = ClusterMetadataModeUtil.normalize(dto.getMetadataMode(), dto.getZookeeper(), null);
+        clusterPhyPO.setMetadataMode(metadataMode);
+        clusterPhyPO.setRunState(ClusterMetadataModeEnum.KRAFT.getCode().equals(metadataMode) ?
+                ClusterRunStateEnum.RUN_RAFT.getRunState() : ClusterRunStateEnum.RUN_ZK.getRunState());
         clusterPhyPO.setAuthType(ClusterConverter.getAuthType(dto.getClientProperties()));
         return clusterPhyPO;
     }

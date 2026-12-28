@@ -5,6 +5,8 @@ import com.xiaojukeji.know.streaming.km.common.bean.entity.result.Result;
 import com.xiaojukeji.know.streaming.km.common.bean.entity.result.ResultStatus;
 import com.xiaojukeji.know.streaming.km.common.bean.po.BasePO;
 import com.xiaojukeji.know.streaming.km.common.constant.Constant;
+import com.xiaojukeji.know.streaming.km.common.enums.cluster.ClusterMetadataModeEnum;
+import com.xiaojukeji.know.streaming.km.common.utils.ClusterMetadataModeUtil;
 import com.xiaojukeji.know.streaming.km.common.utils.ValidateUtils;
 import lombok.Data;
 
@@ -25,6 +27,12 @@ public class ClusterPhyPO extends BasePO {
      * 版本信息
      */
     private String kafkaVersion;
+
+    /**
+     * Metadata mode. Existing rows may leave this empty and are resolved from
+     * runState for backward compatibility.
+     */
+    private String metadataMode;
 
     /**
      * ZK地址
@@ -79,9 +87,6 @@ public class ClusterPhyPO extends BasePO {
         if (ValidateUtils.isBlank(clusterPhyPO.kafkaVersion)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "kafkaVersion不允许为空");
         }
-        if (ValidateUtils.isNull(clusterPhyPO.zookeeper)) {
-            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "zookeeper不允许为null");
-        }
         if (ValidateUtils.isBlank(clusterPhyPO.clientProperties)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "clientProperties不允许为空");
         }
@@ -93,6 +98,21 @@ public class ClusterPhyPO extends BasePO {
         }
         if (ValidateUtils.isNull(clusterPhyPO.runState)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "runState不允许为空");
+        }
+        ClusterMetadataModeEnum metadataMode = ClusterMetadataModeEnum.fromCode(clusterPhyPO.metadataMode);
+        if (!ValidateUtils.isBlank(clusterPhyPO.metadataMode) && metadataMode == null) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL,
+                    "metadataMode只允许为ZOOKEEPER或KRAFT");
+        }
+        if (metadataMode == null) {
+            metadataMode = ClusterMetadataModeUtil.resolve(null, clusterPhyPO.zookeeper, clusterPhyPO.runState);
+            clusterPhyPO.metadataMode = metadataMode.getCode();
+        }
+        if (metadataMode == ClusterMetadataModeEnum.ZOOKEEPER && ValidateUtils.isBlank(clusterPhyPO.zookeeper)) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "ZooKeeper模式下zookeeper不允许为空");
+        }
+        if (metadataMode == ClusterMetadataModeEnum.KRAFT && !ValidateUtils.isBlank(clusterPhyPO.zookeeper)) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KRaft模式不允许配置zookeeper");
         }
         if (ValidateUtils.isNull(clusterPhyPO.description)) {
             return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "description不允许为null");

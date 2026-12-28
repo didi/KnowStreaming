@@ -40,6 +40,9 @@ public class ClusterPhyBaseVO extends BaseTimeVO {
     @ApiModelProperty(value="集群的kafka版本", example = "2.5.1")
     protected String kafkaVersion;
 
+    @ApiModelProperty(value="Kafka元数据模式", example = "KRAFT")
+    protected String metadataMode;
+
     @ApiModelProperty(value="集群的运行模式", example = "2：raft模式，其他是ZK模式")
     private Integer runState;
 }

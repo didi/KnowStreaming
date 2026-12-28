@@ -94,6 +94,16 @@ public enum VersionEnum {
 
     V_3_6_0("3.6.0", normailze("3.6.0")),
 
+    V_3_7_0("3.7.0", normailze("3.7.0")),
+    V_3_8_0("3.8.0", normailze("3.8.0")),
+    V_3_9_0("3.9.0", normailze("3.9.0")),
+
+    V_4_0_0("4.0.0", normailze("4.0.0")),
+    V_4_1_0("4.1.0", normailze("4.1.0")),
+    V_4_2_0("4.2.0", normailze("4.2.0")),
+    V_4_3_0("4.3.0", normailze("4.3.0")),
+    V_4_4_0("4.4.0", normailze("4.4.0")),
+
 
     V_MAX("x.x.x.x", Long.MAX_VALUE),
 
