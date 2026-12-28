@@ -127,14 +127,6 @@ public class ClusterValidateServiceImpl implements ClusterValidateService {
             if (ValidateUtils.isBlank(bootstrapServers)) {
                 return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "KRaft模式下bootstrapServers不允许为空");
             }
-            if (!checkBSLegal(bootstrapServers, safeClientProps)) {
-                KafkaValidate kafkaValidate = new KafkaValidate();
-                kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.KRAFT.getCode());
-                kafkaValidate.getErrList().add(Result.buildFrom(ValidateKafkaAddressErrorEnum.BS_ERROR,
-                        ValidateKafkaAddressErrorEnum.BS_CONNECT_FAILED));
-                return Result.buildSuc(kafkaValidate);
-            }
-
             KafkaValidate kafkaValidate = getKRaftDataFromBootstrap(bootstrapServers, safeClientProps);
             kafkaValidate.setMetadataMode(ClusterMetadataModeEnum.KRAFT.getCode());
             return Result.buildSuc(kafkaValidate);
