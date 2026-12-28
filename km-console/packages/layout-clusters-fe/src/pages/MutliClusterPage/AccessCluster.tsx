@@ -385,6 +385,7 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
               <Form.Item
                 name="zookeeper"
                 label="Zookeeper"
+                preserve={false}
                 extra={<span className={!extra.zooKeeperExtra.includes('连接成功') ? 'error-extra-info' : ''}>{extra.zooKeeperExtra}</span>}
                 validateTrigger={'onBlur'}
                 rules={[
