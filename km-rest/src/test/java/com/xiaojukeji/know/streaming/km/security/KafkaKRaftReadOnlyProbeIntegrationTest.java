@@ -33,16 +33,22 @@ class KafkaKRaftReadOnlyProbeIntegrationTest {
     void readsMetadataFromRealKafkaKRaftBroker() throws Exception {
         String image = System.getProperty("kraft.kafka.image",
                 System.getenv().getOrDefault("KRAFT_KAFKA_IMAGE", "apache/kafka:4.0.0"));
-        String command = "set -e; "
-                + "config=/opt/kafka/config/kraft/server.properties; "
-                + "if grep -q '^advertised.listeners=' \"$config\"; then "
-                + "sed -i 's#^advertised.listeners=.*#advertised.listeners=PLAINTEXT://localhost:" + HOST_PORT + "#' \"$config\"; "
-                + "else echo 'advertised.listeners=PLAINTEXT://localhost:" + HOST_PORT + "' >> \"$config\"; fi; "
-                + "exec /opt/kafka/bin/kafka-server-start.sh \"$config\"";
-
         try (FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(DockerImageName.parse(image))
                 .withFixedExposedPort(HOST_PORT, BROKER_PORT)
-                .withCommand("sh", "-c", command)
+                .withEnv("KAFKA_NODE_ID", "1")
+                .withEnv("KAFKA_PROCESS_ROLES", "broker,controller")
+                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093")
+                .withEnv("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://localhost:" + HOST_PORT)
+                .withEnv("KAFKA_CONTROLLER_QUORUM_VOTERS", "1@localhost:9093")
+                .withEnv("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
+                .withEnv("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT")
+                .withEnv("KAFKA_INTER_BROKER_LISTENER_NAME", "PLAINTEXT")
+                .withEnv("KAFKA_LOG_DIRS", "/tmp/kraft-combined-logs")
+                .withEnv("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
+                .withEnv("KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "1")
+                .withEnv("KAFKA_TRANSACTION_STATE_LOG_MIN_ISR", "1")
+                .withEnv("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
+                .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "true")
                 .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(3)))) {
             kafka.start();
 

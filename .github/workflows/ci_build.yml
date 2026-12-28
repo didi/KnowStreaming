@@ -48,9 +48,17 @@ jobs:
         -Dtest=ClusterMetadataModeTest,KafkaKRaftReadOnlyProbeTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
-    - name: Run real Kafka KRaft integration test on JDK 17
+    - name: Run real Kafka 3.9 KRaft integration test on JDK 17
       env:
-        KRAFT_KAFKA_IMAGE: apache/kafka:4.0.0
+        KRAFT_KAFKA_IMAGE: apache/kafka:3.9.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
+    - name: Run real Kafka 4.4 KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:4.4.0
       run: >-
         mvn -pl km-rest -am
         -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest

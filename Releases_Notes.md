@@ -707,3 +707,18 @@
 
 
 
+## v3.5.0-beta.1
+
+**Kafka 3.x/4.x 兼容性 beta**
+
+- 集群模型增加 `metadataMode`，明确区分 ZooKeeper 和 KRaft，并兼容历史 `runState` 数据。
+- 增加基于公开 Kafka `AdminClient` 的 KRaft 只读探针，读取集群 ID、Controller、Broker 数量和 Topic 数量。
+- 增加 Kafka 3.9.x 与 4.4.x 官方 Apache Kafka KRaft 单节点容器集成测试。
+- 增加 Kafka 3.7.0 至 4.4.0 版本路由锚点，保留现有 ZooKeeper 内部 API 作为 legacy 路径。
+
+**验证**
+
+- JDK 11 安全回归测试通过。
+- JDK 17 P0 单元测试通过。
+- JDK 17 真实 Kafka 3.9.x/4.4.x KRaft 集成测试通过后发布此 beta 版本。
+
