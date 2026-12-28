@@ -92,9 +92,14 @@ public class LdapAuthentication {
             constraints.setSearchScope(SearchControls.SUBTREE_SCOPE);
 
             // 查找
+            String ldapFilter = kmAccountConfig.getLdapFilter();
+            if (!isSafeLdapAttribute(ldapFilter)) {
+                throw new IllegalArgumentException("LDAP属性名配置非法");
+            }
             NamingEnumeration<SearchResult> en = ctx.search(
                     "",
-                    "(&(objectClass=*)(" + kmAccountConfig.getLdapFilter() + "=" + userName + "))",
+                    buildLdapSearchFilter(ldapFilter),
+                    new Object[]{userName},
                     constraints
             );
             if (en == null || !en.hasMoreElements()) {
@@ -130,6 +135,17 @@ public class LdapAuthentication {
 
             throw new LdapException("调用Ldap服务异常", e);
         }
+    }
+
+    static boolean isSafeLdapAttribute(String attribute) {
+        return attribute != null && attribute.matches("[A-Za-z][A-Za-z0-9-]*");
+    }
+
+    static String buildLdapSearchFilter(String attribute) {
+        if (!isSafeLdapAttribute(attribute)) {
+            throw new IllegalArgumentException("LDAP属性名配置非法");
+        }
+        return "(&(objectClass=*)(" + attribute + "={0}))";
     }
 
     private String getStringValueFromAttributes(Attributes attributes, String attrId) {

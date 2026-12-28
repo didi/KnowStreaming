@@ -16,6 +16,8 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
     public static final int ADD_CLUSTER_PERMISSION = 1597;
     public static final int DELETE_CLUSTER_PERMISSION = 1599;
     public static final int MODIFY_CLUSTER_PERMISSION = 1601;
+    public static final int CREATE_ACL_PERMISSION = 2036;
+    public static final int DELETE_ACL_PERMISSION = 2038;
 
     private static final ILog LOGGER = LogFactory.getLog(ClusterPermissionInterceptor.class);
 
@@ -57,6 +59,12 @@ public class ClusterPermissionInterceptor implements HandlerInterceptor {
             if ("DELETE".equalsIgnoreCase(method)) {
                 return DELETE_CLUSTER_PERMISSION;
             }
+        }
+        if ("POST".equalsIgnoreCase(method) && requestUri.endsWith("/kafka-acls/batch")) {
+            return CREATE_ACL_PERMISSION;
+        }
+        if ("DELETE".equalsIgnoreCase(method) && requestUri.endsWith("/kafka-acls")) {
+            return DELETE_ACL_PERMISSION;
         }
         return null;
     }

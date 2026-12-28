@@ -15,10 +15,13 @@ class ClusterPermissionInterceptorTest {
         assertEquals(1597, interceptor.requiredPermission("POST", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1601, interceptor.requiredPermission("PUT", "/ks-km/api/v3/physical-clusters"));
         assertEquals(1599, interceptor.requiredPermission("DELETE", "/ks-km/api/v3/physical-clusters"));
+        assertEquals(2036, interceptor.requiredPermission("POST", "/ks-km/api/v3/kafka-acls/batch"));
+        assertEquals(2038, interceptor.requiredPermission("DELETE", "/ks-km/api/v3/kafka-acls"));
     }
 
     @Test
     void leavesReadEndpointsUnchanged() {
         assertNull(interceptor.requiredPermission("GET", "/ks-km/api/v3/physical-clusters/1/basic"));
+        assertNull(interceptor.requiredPermission("GET", "/ks-km/api/v3/kafka-acls"));
     }
 }

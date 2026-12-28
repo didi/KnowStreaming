@@ -58,6 +58,10 @@ public class UtilsController {
                                     @RequestParam String cmd,
                                     @RequestParam String path,
                                     @RequestParam Integer version) throws Exception {
+        if (!isReadOnlyZookeeperCommand(cmd)) {
+            return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "cmd only support ls and get");
+        }
+
         KafkaZkClient kafkaZkClient = kafkaAdminZKClient.getClient(clusterPhyId);
         if (kafkaZkClient == null) {
             return Result.buildFrom(ResultStatus.NOT_EXIST);
@@ -69,9 +73,6 @@ public class UtilsController {
                     return Result.buildSuc(kafkaZkClient.currentZooKeeper().getChildren(path, false));
                 case "get":
                     return Result.buildSuc(new String(kafkaZkClient.currentZooKeeper().getData(path, null, null)));
-                case "del":
-                    kafkaZkClient.currentZooKeeper().delete(path, version);
-                    return Result.buildSuc();
                 default:
                     return Result.buildFromRSAndMsg(ResultStatus.PARAM_ILLEGAL, "cmd only support ls and get");
             }
@@ -84,5 +85,9 @@ public class UtilsController {
             log.error("method=getZKData||clusterPhyId={}||cmd={}||path={}||errMsg=read failed.", clusterPhyId, cmd, path, e);
             return Result.buildFromRSAndMsg(ResultStatus.ZK_OPERATE_FAILED, e.getMessage());
         }
+    }
+
+    static boolean isReadOnlyZookeeperCommand(String cmd) {
+        return "ls".equals(cmd) || "get".equals(cmd);
     }
 }

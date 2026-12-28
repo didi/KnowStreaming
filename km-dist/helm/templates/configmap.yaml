@@ -134,7 +134,10 @@ data:
         web:
           base-path: /metrics
           exposure:
-            include: '*'
+            include: health,prometheus
+      endpoint:
+        health:
+          show-details: never
       health:
         elasticsearch:
           enabled: false
