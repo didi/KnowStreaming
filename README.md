@@ -56,12 +56,6 @@
   - **异常巡检** 支持集群多维度健康巡检和健康评分。
   - **能力增强** 支持集群负载均衡、Topic 扩缩副本和 Topic 副本迁移。
 
-## 产品图
-
-<p align="center">
-  <img src="https://img-ys011.didistatic.com/static/dc2img/do1_sPmS4SNLX9m1zlpmHaLJ" width="768" alt="Know Streaming product screenshot" />
-</p>
-
 ## 文档资源
 
 ### 开发相关手册

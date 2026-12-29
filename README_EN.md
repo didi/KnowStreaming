@@ -31,7 +31,7 @@
   </a>
 </p>
 
-> 云原生 Kafka 管理与治理平台｜Cloud-native Kafka management and governance platform
+> Cloud-native Kafka management and governance platform
 
 ## Overview
 
@@ -55,12 +55,6 @@ We are collecting information from Know Streaming users to help us improve the p
   - **Improved observability** with multi-dimensional metric dashboards and observability best practices.
   - **Anomaly inspection** with multi-dimensional cluster health checks and health scoring.
   - **Enhanced operations** with cluster load balancing, Topic replica scaling, and Topic replica migration.
-
-## Product Screenshot
-
-<p align="center">
-  <img src="https://img-ys011.didistatic.com/static/dc2img/do1_sPmS4SNLX9m1zlpmHaLJ" width="768" alt="Know Streaming product screenshot" />
-</p>
 
 ## Documentation
 
