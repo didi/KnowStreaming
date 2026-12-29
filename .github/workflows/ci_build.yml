@@ -123,6 +123,12 @@ jobs:
           echo "kafka_image=$(jq -r '.kafkaImage' <<<"$row")" >> "$GITHUB_OUTPUT"
           echo "zookeeper_image=$(jq -r '.zookeeperImage' <<<"$row")" >> "$GITHUB_OUTPUT"
 
+      - name: Verify pinned images are pullable
+        run: |
+          set -euo pipefail
+          docker pull '${{ steps.matrix.outputs.zookeeper_image }}'
+          docker pull '${{ steps.matrix.outputs.kafka_image }}'
+
       - name: Run real ZooKeeper integration test
         run: >-
           mvn -pl km-rest -am
