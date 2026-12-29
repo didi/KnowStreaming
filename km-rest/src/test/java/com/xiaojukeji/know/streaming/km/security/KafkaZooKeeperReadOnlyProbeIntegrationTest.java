@@ -25,9 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The CI job supplies immutable Confluent image references and runs this test on JDK 8.
  */
 class KafkaZooKeeperReadOnlyProbeIntegrationTest {
-    private static final int INTERNAL_BROKER_PORT = 9092;
-    private static final int EXTERNAL_BROKER_PORT = 19092;
-    private static final int HOST_BROKER_PORT = EXTERNAL_BROKER_PORT;
+    private static final int BROKER_PORT = 9092;
+    private static final int HOST_BROKER_PORT = BROKER_PORT;
     private static final int ZOOKEEPER_PORT = 2181;
     private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(2);
 
@@ -96,15 +95,14 @@ class KafkaZooKeeperReadOnlyProbeIntegrationTest {
         FixedHostPortGenericContainer<?> kafka = new FixedHostPortGenericContainer<>(image)
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
-                .withFixedExposedPort(HOST_BROKER_PORT, EXTERNAL_BROKER_PORT)
+                .withFixedExposedPort(HOST_BROKER_PORT, BROKER_PORT)
                 .withEnv("KAFKA_BROKER_ID", "1")
                 .withEnv("KAFKA_ZOOKEEPER_CONNECT", "zookeeper:2181")
                 .withEnv("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
                 .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "true")
-                .withEnv("KAFKA_LISTENERS", "INTERNAL://0.0.0.0:" + INTERNAL_BROKER_PORT + ",EXTERNAL://0.0.0.0:" + EXTERNAL_BROKER_PORT)
-                .withEnv("KAFKA_ADVERTISED_LISTENERS", "INTERNAL://kafka:" + INTERNAL_BROKER_PORT + ",EXTERNAL://localhost:" + HOST_BROKER_PORT)
-                .withEnv("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT")
-                .withEnv("KAFKA_INTER_BROKER_LISTENER_NAME", "INTERNAL");
+                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:" + BROKER_PORT)
+                .withEnv("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://kafka:" + BROKER_PORT)
+                .withEnv("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "PLAINTEXT:PLAINTEXT");
 
         return kafka;
     }
