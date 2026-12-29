@@ -11,6 +11,7 @@
     <result column="zookeeper"            property="zookeeper" />
     <result column="bootstrap_servers"    property="bootstrapServers" />
     <result column="kafka_version"        property="kafkaVersion" />
+    <result column="metadata_mode"        property="metadataMode" />
     <result column="client_properties"    property="clientProperties" />
     <result column="jmx_properties"       property="jmxProperties" />
     <result column="zk_properties"        property="zkProperties" />
@@ -24,8 +25,8 @@
           useGeneratedKeys="true"
           keyProperty="id">
     INSERT INTO ks_km_physical_cluster
-        (name, zookeeper, bootstrap_servers, kafka_version, client_properties, jmx_properties, zk_properties, description, auth_type, run_state)
+        (name, zookeeper, bootstrap_servers, kafka_version, metadata_mode, client_properties, jmx_properties, zk_properties, description, auth_type, run_state)
     VALUES
-        (#{name}, #{zookeeper}, #{bootstrapServers}, #{kafkaVersion}, #{clientProperties}, #{jmxProperties}, #{zkProperties}, #{description}, #{authType}, #{runState})
+        (#{name}, #{zookeeper}, #{bootstrapServers}, #{kafkaVersion}, #{metadataMode}, #{clientProperties}, #{jmxProperties}, #{zkProperties}, #{description}, #{authType}, #{runState})
   </insert>
 </mapper>

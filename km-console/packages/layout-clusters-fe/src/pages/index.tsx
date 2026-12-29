@@ -5,9 +5,8 @@ import notification from '@src/components/Notification';
 import { pageRoutes } from './pageRoutes';
 import { leftMenus, systemKey } from '@src/constants/menu';
 import { ClustersPermissionMap } from './CommonConfig';
-import { getLicenseInfo } from '@src/constants/common';
+import { getLicenseInfo, isKRaftCluster } from '@src/constants/common';
 import { licenseEventBus } from '@src/constants/axiosConfig';
-import { ClusterRunState } from './MutliClusterPage/List';
 
 export const NoMatch = <Redirect to="/404" />;
 
@@ -38,7 +37,7 @@ const LayoutContainer = () => {
 
   const forbidenPaths = (path: string) => {
     // Raft 模式运行的集群没有 ZK 页面
-    if (path.includes('zookeeper') && global.clusterInfo?.runState === ClusterRunState.Raft) {
+    if (path.includes('zookeeper') && isKRaftCluster(global.clusterInfo)) {
       history.replace('/404');
     }
   };
@@ -100,8 +99,7 @@ const LayoutContainer = () => {
     if (pathname.startsWith('/cluster') || pathname === '/') {
       const items = pathname.split('/');
       const clusterId = items[2];
-      clusterId !== global.clusterInfo?.id &&
-        setHandledLeftMenus(leftMenus(clusterId, pathname === '/' ? undefined : global.clusterInfo?.runState));
+      clusterId !== global.clusterInfo?.id && setHandledLeftMenus(leftMenus(clusterId, pathname === '/' ? undefined : global.clusterInfo));
     }
   }, [pathname, global.clusterInfo]);
 

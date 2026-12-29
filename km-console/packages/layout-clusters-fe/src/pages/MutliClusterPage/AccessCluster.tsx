@@ -8,6 +8,7 @@ import { bootstrapServersErrCodes, jmxErrCodes, zkErrCodes } from './config';
 import CodeMirrorFormItem from '@src/components/CodeMirrorFormItem';
 import { IconFont } from '@knowdesign/icons';
 import notification from '@src/components/Notification';
+import { compareKafkaVersions, METADATA_MODE_KRAFT, METADATA_MODE_ZOOKEEPER, resolveMetadataMode } from '@src/constants/common';
 const LOW_KAFKA_VERSION = '2.8.0';
 const CLIENT_PROPERTIES_PLACEHOLDER = `用于创建Kafka客户端进行信息获取的相关配置，
 例如开启SCRAM-SHA-256安全管控模式的集群需输入如下配置，
@@ -37,13 +38,23 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
 
   const lastFormItemValue = React.useRef({
     bootstrapServers: curClusterInfo?.bootstrapServers || '',
-    zookeeper: curClusterInfo?.zookeeper || '',
+    zookeeper: resolveMetadataMode(curClusterInfo) === METADATA_MODE_KRAFT ? '' : curClusterInfo?.zookeeper || '',
     clientProperties: curClusterInfo?.clientProperties || {},
   });
 
-  const onHandleValuesChange = (changedValue: string[]) => {
+  const onHandleValuesChange = (changedValue: Record<string, any>) => {
     Object.keys(changedValue).forEach((key) => {
       switch (key) {
+        case 'metadataMode':
+          if (changedValue[key] === METADATA_MODE_KRAFT) {
+            lastFormItemValue.current.zookeeper = '';
+            form.setFieldsValue({ zookeeper: '' });
+          }
+          setExtra({
+            ...extra,
+            zooKeeperExtra: '',
+          });
+          break;
         case 'zookeeper':
         case 'bootstrapServers':
           setExtra({
@@ -79,6 +90,7 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
   const connectTest = () => {
     const bootstrapServers = form.getFieldValue('bootstrapServers');
     const zookeeper = form.getFieldValue('zookeeper');
+    const metadataMode = form.getFieldValue('metadataMode') || resolveMetadataMode(curClusterInfo);
     let clientProperties = {};
     try {
       clientProperties = form.getFieldValue('clientProperties') && JSON.parse(form.getFieldValue('clientProperties'));
@@ -91,6 +103,7 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
     return Utils.post(api.kafkaValidator, {
       bootstrapServers: bootstrapServers || '',
       zookeeper: zookeeper || '',
+      metadataMode,
       clientProperties: clientProperties || {},
     })
       .then(
@@ -100,8 +113,15 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
           kafkaVersion: string | null;
           zookeeper: string | null;
         }) => {
+          const currentMetadataMode = form.getFieldValue('metadataMode') || resolveMetadataMode(curClusterInfo);
+          const requestStillApplies = currentMetadataMode === metadataMode;
           const changedValue: { jmxPort?: number; kafkaVersion?: string; zookeeper: string } = {
-            zookeeper: zookeeper || res.zookeeper,
+            zookeeper:
+              currentMetadataMode === METADATA_MODE_KRAFT
+                ? ''
+                : requestStillApplies
+                ? zookeeper || res.zookeeper || ''
+                : form.getFieldValue('zookeeper') || '',
           };
           if (res.kafkaVersion && props.kafkaVersion.includes(res.kafkaVersion)) {
             changedValue.kafkaVersion = res.kafkaVersion;
@@ -115,7 +135,7 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
             ...extra,
             // 重置默认信息为连接成功
             bootstrapExtra: bootstrapServers ? '连接成功' : '',
-            zooKeeperExtra: zookeeper ? '连接成功' : '',
+            zooKeeperExtra: currentMetadataMode === METADATA_MODE_ZOOKEEPER && requestStillApplies && zookeeper ? '连接成功' : '',
           };
 
           const errList = res.errList || [];
@@ -147,12 +167,14 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
 
   // 更新表单状态
   React.useEffect(() => {
+    const metadataMode = resolveMetadataMode(curClusterInfo);
+    const zookeeper = metadataMode === METADATA_MODE_KRAFT ? '' : curClusterInfo?.zookeeper || '';
     lastFormItemValue.current = {
       bootstrapServers: curClusterInfo?.bootstrapServers || '',
-      zookeeper: curClusterInfo?.zookeeper || '',
+      zookeeper,
       clientProperties: curClusterInfo?.clientProperties || {},
     };
-    form.setFieldsValue({ ...curClusterInfo });
+    form.setFieldsValue({ ...curClusterInfo, metadataMode, zookeeper });
     if (curClusterInfo?.kafkaVersion) {
       form.validateFields(['kafkaVersion']);
     }
@@ -227,6 +249,13 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
       return Promise.resolve('');
     },
     zookeeper: async (_: any, value: string) => {
+      const metadataMode = form.getFieldValue('metadataMode');
+      if (metadataMode === METADATA_MODE_ZOOKEEPER && !value) {
+        return Promise.reject('ZooKeeper模式下地址不能为空');
+      }
+      if (metadataMode === METADATA_MODE_KRAFT) {
+        return value ? Promise.reject('KRaft模式不允许配置ZooKeeper') : Promise.resolve('');
+      }
       if (!value) {
         return Promise.resolve('');
       }
@@ -269,10 +298,17 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
       if (!value) {
         return Promise.reject('版本号不能为空');
       }
-      // 检测版本号小于2.8.0，如果没有填zookeeper信息，才会提示
+      const metadataMode = form.getFieldValue('metadataMode');
+      if (metadataMode === METADATA_MODE_KRAFT && compareKafkaVersions(value, LOW_KAFKA_VERSION) < 0) {
+        return Promise.reject('Kafka 2.8.0以下版本不支持KRaft模式');
+      }
+      if (metadataMode === METADATA_MODE_ZOOKEEPER && compareKafkaVersions(value, '4.0.0') >= 0) {
+        return Promise.reject('Kafka 4.0.0及以上版本仅支持KRaft模式');
+      }
+      // 检测版本号小于2.8.0，如果没有填zookeeper信息，提示历史集群兼容信息
       const zookeeper = form.getFieldValue('zookeeper');
       let versionExtra = '';
-      if (value < LOW_KAFKA_VERSION && !zookeeper) {
+      if (compareKafkaVersions(value, LOW_KAFKA_VERSION) < 0 && !zookeeper) {
         versionExtra = intl.formatMessage({ id: 'access.cluster.low.version.tip' });
       }
       setExtra({
@@ -337,18 +373,34 @@ const ClusterTabContent = forwardRef((props: any, ref): JSX.Element => {
         >
           <Input.TextArea rows={3} placeholder="请输入Bootstrap Servers地址，例如：192.168.1.1:9092,192.168.1.2:9092,192.168.1.3:9092" />
         </Form.Item>
-        <Form.Item
-          name="zookeeper"
-          label="Zookeeper"
-          extra={<span className={!extra.zooKeeperExtra.includes('连接成功') ? 'error-extra-info' : ''}>{extra.zooKeeperExtra}</span>}
-          validateTrigger={'onBlur'}
-          rules={[
-            {
-              validator: validators.zookeeper,
-            },
-          ]}
-        >
-          <Input.TextArea rows={3} placeholder="请输入Zookeeper地址，例如：192.168.0.1:2181,192.168.0.2:2181,192.168.0.2:2181/ks-kafka" />
+        <Form.Item name="metadataMode" label="Metadata Mode" rules={[{ required: true, message: '请选择Kafka元数据模式' }]}>
+          <Radio.Group>
+            <Radio value={METADATA_MODE_ZOOKEEPER}>ZooKeeper</Radio>
+            <Radio value={METADATA_MODE_KRAFT}>KRaft</Radio>
+          </Radio.Group>
+        </Form.Item>
+        <Form.Item dependencies={['metadataMode']} noStyle>
+          {({ getFieldValue }) =>
+            getFieldValue('metadataMode') === METADATA_MODE_KRAFT ? null : (
+              <Form.Item
+                name="zookeeper"
+                label="Zookeeper"
+                preserve={false}
+                extra={<span className={!extra.zooKeeperExtra.includes('连接成功') ? 'error-extra-info' : ''}>{extra.zooKeeperExtra}</span>}
+                validateTrigger={'onBlur'}
+                rules={[
+                  {
+                    validator: validators.zookeeper,
+                  },
+                ]}
+              >
+                <Input.TextArea
+                  rows={3}
+                  placeholder="请输入Zookeeper地址，例如：192.168.0.1:2181,192.168.0.2:2181,192.168.0.2:2181/ks-kafka"
+                />
+              </Form.Item>
+            )
+          }
         </Form.Item>
         <Form.Item className="metrics-form-item" label="Metrics">
           <div className="horizontal-form-container">
@@ -764,6 +816,7 @@ const AccessClusterDrawer = (props: AccessClusterDrawerProps) => {
           username: res.username,
         },
         kafkaVersion: res.kafkaVersion,
+        metadataMode: res.metadataMode || resolveMetadataMode(clusterInfo),
         name: res.name,
         zookeeper: res.zookeeper || '',
       };

@@ -1,3 +1,18 @@
+## v4.0.0-beta.1
+
+**Kafka 0.10.x–4.4.x 兼容性 beta**
+
+- 版本路由补齐 Apache 归档中的 0.10.0.0 到 4.4.0 共 81 个正式版本，并保留 2 个内部发行版本锚点。新增版本契约测试，遍历 83 个声明值验证归一化和排序。
+- 集群模型显式保存 `metadataMode`。ZooKeeper 与 KRaft 接入路径分开校验，KRaft 只使用公开 `AdminClient` 读取集群元数据，避免访问不存在的 `zookeeper.connect` 配置。
+- 服务端拒绝 Kafka 2.8.0 以下使用 KRaft，拒绝 Kafka 4.0.0 及以上使用 ZooKeeper。旧记录继续按 `metadataMode`、`runState` 和 ZooKeeper 地址回退识别。
+- Web 接入表单支持显式选择 ZooKeeper 或 KRaft。KRaft 模式隐藏并清空 ZooKeeper 字段，集群列表、菜单和路由使用显式模式并兼容旧 `runState` 数据，版本排序改为数值比较。
+- 保留 Kafka 3.9.0 和 4.4.0 KRaft 真实容器集成测试。0.10.x 到 3.8.x 的旧 broker 真实矩阵需要独立 Java 8 Docker runner 和固定镜像摘要，当前 beta 不把版本契约测试表述为全部 broker 已运行验证。
+
+**验证**
+
+- GitHub Actions `KnowStreaming Build` 在 JDK 11 下运行安全回归测试，在 JDK 17 下运行模式和 KRaft 测试，并执行完整 Maven release-package 构建。
+- 发布资产由 CI 计算包内 SHA256SUMS。`v3.5.0-beta.1` 的已核验发行包 SHA256 为 `eb138f26e604084d1fb636694defeaf4ba10fbf204aa316b90b46a00d3415177`，本版本会按同一流程生成独立的 `v4.0.0-beta.1` 资产。
+
 ## v3.4.5
 
 **安全修复**
@@ -706,4 +721,20 @@
 
 
 
+
+## v3.5.0-beta.1
+
+**Kafka 3.x/4.x 兼容性 beta**
+
+- 集群模型增加 `metadataMode`，明确区分 ZooKeeper 和 KRaft，并兼容历史 `runState` 数据。
+- 增加基于公开 Kafka `AdminClient` 的 KRaft 只读探针，读取集群 ID、Controller、Broker 数量和 Topic 数量。
+- 增加 Kafka 3.9.x 与 4.4.x 官方 Apache Kafka KRaft 单节点容器集成测试。
+- 增加 Kafka 3.7.0 至 4.4.0 版本路由锚点，保留现有 ZooKeeper 内部 API 作为 legacy 路径。
+- 升级 Testcontainers 到 1.20.4，适配当前 Docker API，保证 KRaft 集成测试可以连接 CI Docker daemon。
+
+**验证**
+
+- JDK 11 安全回归测试通过。
+- JDK 17 P0 单元测试通过。
+- JDK 17 真实 Kafka 3.9.x/4.4.x KRaft 集成测试通过后发布此 beta 版本。
 

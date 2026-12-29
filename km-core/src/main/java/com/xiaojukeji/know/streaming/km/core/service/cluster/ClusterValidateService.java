@@ -11,4 +11,12 @@ import java.util.Properties;
  */
 public interface ClusterValidateService {
     Result<KafkaValidate> checkKafkaLegal(String bootstrapServers, Properties clientProps, String zookeeper);
+
+    /**
+     * Validates a Kafka endpoint using an explicitly selected metadata mode.
+     * The three-argument method remains for clients that have not been updated
+     * yet and keeps the pre-metadata-mode inference behavior.
+     */
+    Result<KafkaValidate> checkKafkaLegal(String bootstrapServers, Properties clientProps,
+                                         String zookeeper, String metadataMode);
 }

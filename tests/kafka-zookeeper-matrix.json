@@ -1,0 +1,146 @@
+[
+  {
+    "kafkaVersion": "0.10.0.x",
+    "cpVersion": "3.0.0",
+    "kafkaImage": "confluentinc/cp-kafka:3.0.0@sha256:44300cd2df758d20736eb6780b8ae4f30740552da0f310c11b7005fc452f69ad",
+    "zookeeperImage": "confluentinc/cp-zookeeper:3.0.0@sha256:168147a6f6ee12b5e14d1f6efe723dc63a50aa42f61a97848c8cdcbaf0d63993"
+  },
+  {
+    "kafkaVersion": "0.10.1.x",
+    "cpVersion": "3.1.0",
+    "kafkaImage": "confluentinc/cp-kafka:3.1.0@sha256:d96dca28aaa6906c22c45d8fbfb5eb60bcb8985839b2ec25df9c070153110679",
+    "zookeeperImage": "confluentinc/cp-zookeeper:3.1.0@sha256:a23d62c5e3a5fafd6dfde170c1ce1154b87445406d6a79aac731f2060781c48c"
+  },
+  {
+    "kafkaVersion": "0.10.2.x",
+    "cpVersion": "3.2.0",
+    "kafkaImage": "confluentinc/cp-kafka:3.2.0@sha256:82cb7a49161705ea750f3466700cce7a57e45d772f4bdbcddcdaac336dac77c0",
+    "zookeeperImage": "confluentinc/cp-zookeeper:3.2.0@sha256:cf151144d5cbe094af291eb1a86f5dcfae4b4cdb9f16803bff2e5010a9b16fd1"
+  },
+  {
+    "kafkaVersion": "0.11.x",
+    "cpVersion": "3.3.0",
+    "kafkaImage": "confluentinc/cp-kafka:3.3.0@sha256:61373cf6eca980887164d6fede2552015db31a809c99d6c3d5dfc70867b6cd2d",
+    "zookeeperImage": "confluentinc/cp-zookeeper:3.3.0@sha256:97b4f3fded09e8466f65ba722b684b3ac6f5a711de2e7723f9b1b699886ada15"
+  },
+  {
+    "kafkaVersion": "1.0.x",
+    "cpVersion": "4.0.0",
+    "kafkaImage": "confluentinc/cp-kafka:4.0.0@sha256:3531d0be9289701b528c3a33124cd8506e09875eb4dbd6998a119b582b6891f8",
+    "zookeeperImage": "confluentinc/cp-zookeeper:4.0.0@sha256:74ab3e4e043eaacff869382903830ea1fb5f4850fc84c073999e9521c9d1506d"
+  },
+  {
+    "kafkaVersion": "1.1.x",
+    "cpVersion": "4.1.0",
+    "kafkaImage": "confluentinc/cp-kafka:4.1.0@sha256:b2cbe3992baf14b2e6a6394904ae39c65e8d07e7b927e54510fb6d5bd612ec78",
+    "zookeeperImage": "confluentinc/cp-zookeeper:4.1.0@sha256:3e5781a91dc01029be7425983192d06c729193a33ec3319b6172f54d44be2873"
+  },
+  {
+    "kafkaVersion": "2.0.x",
+    "cpVersion": "5.0.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.0.0@sha256:9bc4b7a7234338cae2eaf5da6b2e563668f6ca6cd3544bde009029517035168b",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.0.0@sha256:384924ef3ac598973cf15abbface4b05dcbeff7894188ccb255a46e53b7043c4"
+  },
+  {
+    "kafkaVersion": "2.1.x",
+    "cpVersion": "5.1.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.1.0@sha256:42158984d9fa363698408325fe7aee11dbe9033819d4b9972ce3519c35f070e7",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.1.0@sha256:a0577899f62e17d195c201383e0bfdea4117a16889c04411cdaab8d46cf58af1"
+  },
+  {
+    "kafkaVersion": "2.2.x",
+    "cpVersion": "5.2.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.2.0@sha256:8a6ed438f8871e6c60022d5701098deed79c39cb6f836c82eeaece4d57bdda3f",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.2.0@sha256:9e4b6bedcce24b566a7fb0cbd0611a5131b45b690ae95e5815cdbe3cc4da5ac3"
+  },
+  {
+    "kafkaVersion": "2.3.x",
+    "cpVersion": "5.3.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.3.0@sha256:de33ec8b1bd3f9bc9d978206e83cc125f2840d271263b9f68b4facc4e32116ae",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.3.0@sha256:4ccd202520734eb09cd8b6d7f53e8356ace7c5cf3f0b65a54810337aeb236a9a"
+  },
+  {
+    "kafkaVersion": "2.4.x",
+    "cpVersion": "5.4.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.4.0@sha256:1bbda887bc538309ea2a9222ee797c7a4c7e825cc5352b1ffb994e9f179fa7bc",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.4.0@sha256:58078f4bc1e233cefe910871355faf90713dee0135630b17d58bc7501cb92504"
+  },
+  {
+    "kafkaVersion": "2.5.x",
+    "cpVersion": "5.5.0",
+    "kafkaImage": "confluentinc/cp-kafka:5.5.0@sha256:0aa096fcc79432f0b1e8414f2796d0e36e7caeb8148b27b4e53da8a2523d72ce",
+    "zookeeperImage": "confluentinc/cp-zookeeper:5.5.0@sha256:32cbe5706332f8bf208e5f6a3cbf5e491dcacd68f8515b149ec5f96edb09277e"
+  },
+  {
+    "kafkaVersion": "2.6.x",
+    "cpVersion": "6.0.0",
+    "kafkaImage": "confluentinc/cp-kafka:6.0.0@sha256:d580a6e1f5829faba47c2a078b323f57e97a8964446d17678261cf17ce1b284b",
+    "zookeeperImage": "confluentinc/cp-zookeeper:6.0.0@sha256:49873c175e537f5dbc78379f3cf50409ad023680ab4e1df9b0381573c56979a6"
+  },
+  {
+    "kafkaVersion": "2.7.x",
+    "cpVersion": "6.1.0",
+    "kafkaImage": "confluentinc/cp-kafka:6.1.0@sha256:234f052d17229e267c12105334f8870d8ee2df9146f21cebd391def5eec667e2",
+    "zookeeperImage": "confluentinc/cp-zookeeper:6.1.0@sha256:78c190f4472cd091ba5a046ae399ef8abc3cd2ad33472f7af3aebd9d48d85d19"
+  },
+  {
+    "kafkaVersion": "2.8.x",
+    "cpVersion": "6.2.0",
+    "kafkaImage": "confluentinc/cp-kafka:6.2.0@sha256:97f572d93c6b2d388c5dadd644a90990ec29e42e5652c550c84d1a9be9d6dcbd",
+    "zookeeperImage": "confluentinc/cp-zookeeper:6.2.0@sha256:9a69c03fd1757c3154e4f64450d0d27a6decb0dc3a1e401e8fc38e5cea881847"
+  },
+  {
+    "kafkaVersion": "3.0.x",
+    "cpVersion": "7.0.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.0.0@sha256:9b3f922f03bed5bab9cd62df8eaad7fd72d26a8b42d87bfcbde3905a4295ec25",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.0.0@sha256:cd05266dabba8fdfd89c4a62804e69bbf3f0c0b0d0fb2fa56b74663d892c5d0c"
+  },
+  {
+    "kafkaVersion": "3.1.x",
+    "cpVersion": "7.1.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.1.0@sha256:def72abf47d99fd8345664cc2e3dd148e08ebf0e7e34a7cd3a9b1dacb4731d88",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.1.0@sha256:a2e453b4a3f27229206ee4de3df96e0e450d4c15642a153c0d326e21d219df93"
+  },
+  {
+    "kafkaVersion": "3.2.x",
+    "cpVersion": "7.2.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.2.0@sha256:0a049a17d4f9f925804882d6eef9950fcb80ee84a853d6d5b1d624d7a739167b",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.2.0@sha256:7550c7d9307ad773f541daca611eabe68d236c28a42f6be141afaa13b3e8913c"
+  },
+  {
+    "kafkaVersion": "3.3.x",
+    "cpVersion": "7.3.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.3.0@sha256:06e5d17d6c5163f3084ffb3c0a5f7f87ba87f35cc4739b598500b3db45dce35b",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.3.0@sha256:3ace7c3475a58afa128d0ee05bb9a06474b99b48c9d536c33144133637786f7f"
+  },
+  {
+    "kafkaVersion": "3.4.x",
+    "cpVersion": "7.4.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.4.0@sha256:187dac6627e7906c350f5f8c982f80ce735ff1a0e571a20de6000a309a12ce63",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.4.0@sha256:90631f224b4397ecfb4e824e43d93e0e42656841c6d55ef635c49df3975260ae"
+  },
+  {
+    "kafkaVersion": "3.5.x",
+    "cpVersion": "7.5.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.5.0@sha256:fbbb6fa11b258a88b83f54d4f0bddfcffbf2279f99d66a843486e3da7bdfbf41",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.5.0@sha256:02f6c042bb9a7844382fc4cedc513a44585d8a5acae873fb9e510e3ca9dcabc6"
+  },
+  {
+    "kafkaVersion": "3.6.x",
+    "cpVersion": "7.6.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.6.0@sha256:24cdd3a7fa89d2bed150560ebea81ff1943badfa61e51d66bb541a6b0d7fb047",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.6.0@sha256:9babd1c0beaf93189982bdbb9fe4bf194a2730298b640c057817746c19838866"
+  },
+  {
+    "kafkaVersion": "3.7.x",
+    "cpVersion": "7.7.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.7.0@sha256:1fa3cdb3ef77b75bc56e7040bbdfa2bd6950b6ee6363381b2493f7a83e07a0b3",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.7.0@sha256:d4312a5b61b45ab5c4d33d4c77e5a235cdd95a16dbfc1d381639520a2af48f01"
+  },
+  {
+    "kafkaVersion": "3.8.x",
+    "cpVersion": "7.8.0",
+    "kafkaImage": "confluentinc/cp-kafka:7.8.0@sha256:adc392d28a1e99e8c9a1ec7f087e9e91041837b35b8b7cc8b8a691b82dd581b0",
+    "zookeeperImage": "confluentinc/cp-zookeeper:7.8.0@sha256:5ca5f3269814804ebf88e4da80f9bdc73df1f70ec66b4b8ed0344159e8d342ec"
+  }
+]

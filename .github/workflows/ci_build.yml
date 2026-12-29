@@ -1,10 +1,13 @@
 name: KnowStreaming Build
 
+permissions:
+  contents: write
+
 on:
   push:
-    branches: [ "*" ]
+    branches: [ "**" ]
   pull_request:
-    branches: [ "*" ]
+    branches: [ "**" ]
 
 jobs:
   build:
@@ -35,6 +38,38 @@ jobs:
         -Dtest=ClusterPermissionInterceptorTest,ClusterPermissionServiceTest,UtilsControllerSecurityTest,SwaggerConfigSecurityTest,CustomGlobalExceptionHandlerTest,SensitiveCredentialLoggingTest,BrowserSecretRemovalTest,LoginTransportSecurityTest,LdapLoginSecurityTest,LdapFilterSecurityTest,TrickLoginSecurityTest,ManagementExposureSecurityTest,CommonUtilsSecurityTest,KafkaClientPropertiesSanitizerTest,CookieSecurityUtilTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
+    - name: Set up JDK 17 for Kafka compatibility PoC
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Run Kafka compatibility tests on JDK 17
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=ClusterMetadataModeTest,ClusterMetadataModeCompatibilityTest,ClusterValidateMetadataModeTest,KafkaVersionCompatibilityContractTest,KafkaKRaftReadOnlyProbeTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
+    - name: Configure Docker Java API for Testcontainers
+      run: echo "api.version=1.40" > "$HOME/.docker-java.properties"
+
+    - name: Run real Kafka 3.9 KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:3.9.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
+    - name: Run real Kafka 4.4 KRaft integration test on JDK 17
+      env:
+        KRAFT_KAFKA_IMAGE: apache/kafka:4.4.0
+      run: >-
+        mvn -pl km-rest -am
+        -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
+        -Dsurefire.failIfNoSpecifiedTests=false test
+
     - name: Build With Maven
       run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
 
@@ -51,3 +86,111 @@ jobs:
         name: KnowStreaming-${{ env.VERSION }}.tar.gz
         path: km-dist/target/KnowStreaming-${{ env.VERSION }}.tar.gz
         if-no-files-found: error
+
+  legacy-zookeeper-compatibility:
+    name: Kafka ${{ matrix.kafka_version }} ZooKeeper compatibility
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        kafka_version:
+          - 0.10.0.x
+          - 0.10.1.x
+          - 0.10.2.x
+          - 0.11.x
+          - 1.0.x
+          - 1.1.x
+          - 2.0.x
+          - 2.1.x
+          - 2.2.x
+          - 2.3.x
+          - 2.4.x
+          - 2.5.x
+          - 2.6.x
+          - 2.7.x
+          - 2.8.x
+          - 3.0.x
+          - 3.1.x
+          - 3.2.x
+          - 3.3.x
+          - 3.4.x
+          - 3.5.x
+          - 3.6.x
+          - 3.7.x
+          - 3.8.x
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v3
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Resolve pinned image pair
+        id: matrix
+        run: |
+          set -euo pipefail
+          row="$(jq -c --arg version '${{ matrix.kafka_version }}' '.[] | select(.kafkaVersion == $version)' tests/kafka-zookeeper-matrix.json)"
+          test -n "$row"
+          echo "cp_version=$(jq -r '.cpVersion' <<<"$row")" >> "$GITHUB_OUTPUT"
+          echo "kafka_image=$(jq -r '.kafkaImage' <<<"$row")" >> "$GITHUB_OUTPUT"
+          echo "zookeeper_image=$(jq -r '.zookeeperImage' <<<"$row")" >> "$GITHUB_OUTPUT"
+
+      - name: Verify pinned images are pullable
+        run: |
+          set -euo pipefail
+          docker pull '${{ steps.matrix.outputs.zookeeper_image }}'
+          docker pull '${{ steps.matrix.outputs.kafka_image }}'
+
+      - name: Map Kafka advertised hostname
+        run: echo '127.0.0.1 kafka' | sudo tee -a /etc/hosts
+
+      - name: Run real ZooKeeper integration test
+        run: >-
+          mvn -pl km-rest -am
+          -Dtest=KafkaZooKeeperReadOnlyProbeIntegrationTest
+          -Dlegacy.kafka.version='${{ matrix.kafka_version }}'
+          -Dlegacy.cp.version='${{ steps.matrix.outputs.cp_version }}'
+          -Dlegacy.kafka.image='${{ steps.matrix.outputs.kafka_image }}'
+          -Dlegacy.zookeeper.image='${{ steps.matrix.outputs.zookeeper_image }}'
+          -Dsurefire.failIfNoSpecifiedTests=false test
+
+      - name: Upload legacy test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-zk-${{ matrix.kafka_version }}-surefire
+          path: km-rest/target/surefire-reports/**
+          if-no-files-found: warn
+
+  publish-beta:
+    name: Publish beta Release assets
+    if: ${{ github.ref == 'refs/heads/beta/kafka-44-compatibility' && needs.build.result == 'success' && needs.legacy-zookeeper-compatibility.result == 'success' }}
+    needs:
+      - build
+      - legacy-zookeeper-compatibility
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download Binary Package
+        uses: actions/download-artifact@v4
+        with:
+          name: KnowStreaming-4.0.0-beta.1.tar.gz
+          path: km-dist/target
+
+      - name: Publish beta Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 4.0.0-beta.1
+        run: |
+          set -euo pipefail
+          package="km-dist/target/KnowStreaming-${VERSION}.tar.gz"
+          test -f "$package"
+          printf '%s  %s\n' "$(sha256sum "$package" | awk '{print $1}')" "$(basename "$package")" > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload --repo didi/KnowStreaming "v${VERSION}" "$package" SHA256SUMS --clobber

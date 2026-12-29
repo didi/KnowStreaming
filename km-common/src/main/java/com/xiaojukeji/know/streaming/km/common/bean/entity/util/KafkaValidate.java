@@ -24,6 +24,9 @@ public class KafkaValidate {
     @ApiModelProperty(value = "集群版本", example = "2.5.1")
     private String kafkaVersion;
 
+    @ApiModelProperty(value = "Kafka元数据模式", example = "KRAFT")
+    private String metadataMode;
+
     @ApiModelProperty(value = "错误信息")
     private List<Result<Void>> errList = new ArrayList<>();
 }

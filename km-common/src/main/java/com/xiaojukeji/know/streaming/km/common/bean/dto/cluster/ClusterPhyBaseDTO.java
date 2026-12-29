@@ -20,9 +20,11 @@ import java.util.Properties;
 @ApiModel(description = "集群信息接入测试")
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ClusterPhyBaseDTO extends BaseDTO {
-    @NotNull(message = "zookeeper不允许为null")
-    @ApiModelProperty(value="ZK地址, 不允许修改", example = "127.0.0.1:2181")
+    @ApiModelProperty(value="ZooKeeper地址，KRaft模式留空", example = "127.0.0.1:2181")
     protected String zookeeper;
+
+    @ApiModelProperty(value="Kafka元数据模式，兼容旧客户端时可留空自动推断", example = "KRAFT", allowableValues = "ZOOKEEPER,KRAFT")
+    protected String metadataMode;
 
     @NotBlank(message = "bootstrapServers不允许为空串")
     @ApiModelProperty(value="bootstrap地址", example = "127.0.0.1:9093")

@@ -21,4 +21,8 @@ public class ValidateKafkaDTO {
 
     @ApiModelProperty(value = "zk地址", example = "127.0.0.1:2181")
     private String zookeeper;
+
+    @ApiModelProperty(value = "Kafka元数据模式，留空时按旧请求兼容处理", example = "KRAFT",
+            allowableValues = "ZOOKEEPER,KRAFT")
+    private String metadataMode;
 }
