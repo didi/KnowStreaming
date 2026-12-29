@@ -8,7 +8,6 @@
 </p>
 
 <p align="center">
-  <a href="https://knowstreaming.com">Official Website</a> |
   <a href="https://github.com/didi/KnowStreaming/releases">Downloads</a> |
   <a href="https://doc.knowstreaming.com/product">Documentation</a>
 </p>
