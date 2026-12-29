@@ -193,4 +193,4 @@ jobs:
           test -f "$package"
           printf '%s  %s\n' "$(sha256sum "$package" | awk '{print $1}')" "$(basename "$package")" > SHA256SUMS
           cat SHA256SUMS
-          gh release upload "v${VERSION}" "$package" SHA256SUMS --clobber
+          gh release upload --repo didi/KnowStreaming "v${VERSION}" "$package" SHA256SUMS --clobber
