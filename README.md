@@ -30,7 +30,7 @@
   </a>
 </p>
 
-> 云原生 Kafka 管理与治理平台｜Cloud-native Kafka management and governance platform
+> 云原生 Kafka 管理与治理平台
 
 ## Know Streaming 简介
 
