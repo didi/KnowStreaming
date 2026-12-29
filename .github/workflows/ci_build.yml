@@ -70,6 +70,23 @@ jobs:
         -Dtest=KafkaKRaftReadOnlyProbeIntegrationTest
         -Dsurefire.failIfNoSpecifiedTests=false test
 
+    - name: Build With Maven
+      run: mvn -Prelease-package -Dmaven.test.skip=true clean install -U
+
+    - name: Get KnowStreaming Version
+      if: ${{ success() }}
+      run: |
+        version=`mvn -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive exec:exec -q`
+        echo "VERSION=${version}" >> $GITHUB_ENV
+
+    - name: Upload Binary Package
+      if: ${{ success() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: KnowStreaming-${{ env.VERSION }}.tar.gz
+        path: km-dist/target/KnowStreaming-${{ env.VERSION }}.tar.gz
+        if-no-files-found: error
+
   legacy-zookeeper-compatibility:
     name: Kafka ${{ matrix.kafka_version }} ZooKeeper compatibility
     runs-on: ubuntu-22.04
