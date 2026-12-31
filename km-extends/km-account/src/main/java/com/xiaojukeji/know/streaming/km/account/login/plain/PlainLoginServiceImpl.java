@@ -60,7 +60,7 @@ public class PlainLoginServiceImpl implements LoginExtend {
         if (user == null || !matchesStoredPassword(user.getPw(), loginDTO.getPw())) {
             throw new LogiSecurityException(ResultCode.USER_CREDENTIALS_ERROR);
         }
-        initLoginContext(request, response, loginDTO.getUserName(), user.getId());
+        initLoginContext(request, response, loginDTO.getUserName(), user.getId(), true);
         return CopyBeanUtil.copy(user, UserBriefVO.class);
     }
 
@@ -105,7 +105,7 @@ public class PlainLoginServiceImpl implements LoginExtend {
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "permission denied");
             return false;
         }
-        initLoginContext(request, response, userName, user.getId());
+        initLoginContext(request, response, userName, user.getId(), false);
         return true;
     }
 
@@ -145,10 +145,12 @@ public class PlainLoginServiceImpl implements LoginExtend {
     }
 
     private void initLoginContext(HttpServletRequest request, HttpServletResponse response,
-                                  String userName, Integer userId) {
+                                  String userName, Integer userId, boolean rotateSessionId) {
         HttpSession session = request.getSession(true);
-        request.changeSessionId();
-        session = request.getSession(false);
+        if (rotateSessionId) {
+            request.changeSessionId();
+            session = request.getSession(false);
+        }
         session.setMaxInactiveInterval(COOKIE_OR_SESSION_MAX_AGE_UNIT_SEC);
         session.setAttribute(USER, userName);
         session.setAttribute(USER_ID, userId);
